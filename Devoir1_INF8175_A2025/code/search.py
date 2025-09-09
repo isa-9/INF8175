@@ -210,13 +210,37 @@ def nullHeuristic(state:GameState, problem:SearchProblem=None)->List[Direction]:
     """
     return 0
 
+def getPath(successors, state):
+    path = []
+    while successors[state][0] is not None:
+        path.append(successors[state][1])
+        state = successors[state][0]
+    path.reverse()
+    return path
+
 def aStarSearch(problem:SearchProblem, heuristic=nullHeuristic)->List[Direction]:
     """Search the node that has the lowest combined cost and heuristic first."""
     '''
         INSÉREZ VOTRE SOLUTION À LA QUESTION 4 ICI
     '''
+    current_state = problem.getStartState()
+    visited = set()
+    fringe = util.PriorityQueue()
+    fringe.push(current_state, 0 + heuristic(current_state, problem))
+    successors = {current_state: (None, None)} # position : (parent, action)
 
-    util.raiseNotDefined()
+    while not fringe.isEmpty():
+        current_state = fringe.pop()
+        visited.add(current_state)
+        if problem.isGoalState(current_state):
+            return getPath(successors, current_state)
+        else:
+            for (successor, action, cost) in problem.getSuccessors(current_state):
+                if successor not in visited:
+                    successors[successor] = (current_state, action)
+                    fringe.push(successor, cost + heuristic(successor, problem))
+
+    return []
 
 
 # Abbreviations
