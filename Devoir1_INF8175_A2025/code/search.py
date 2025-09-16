@@ -90,7 +90,6 @@ def getSolution(current_state, visited):
         solution.append(current_state[1])
 
     solution.reverse()
-    # print(solution)
     return solution
 
 def depthFirstSearch(problem:SearchProblem)->List[Direction]:
@@ -114,11 +113,14 @@ def depthFirstSearch(problem:SearchProblem)->List[Direction]:
 
     fringe = util.Stack()
     fringe.push((start_state, Directions.STOP, 0, None))
-    visited = { start_state: (None, Directions.STOP) } # key: position, value: Tuple[parent, Direction]
+    visited = dict() # key: position, value: Tuple[parent, Direction]
     
     while not fringe.isEmpty():
         current_state = fringe.pop()
-        # print('current_state: ', current_state)
+
+        if current_state[0] in visited:
+            continue
+
         visited[current_state[0]] = (current_state[3], current_state[1])
 
         if problem.isGoalState(current_state[0]):
@@ -145,32 +147,24 @@ def breadthFirstSearch(problem:SearchProblem)->List[Direction]:
 
     fringe = util.Queue()
     fringe.push((start_state, Directions.STOP, 0, None))
-    visited = { start_state: (None, Directions.STOP) } # key: state, value: Tuple[parent, Direction]
+    visited = dict() # key: state, value: Tuple[parent, Direction]
     
     while not fringe.isEmpty():
         current_state = fringe.pop()
-        if current_state in visited:
+
+        if current_state[0] in visited:
             continue
 
-        visited[current_state[0]] = (current_state[3], current_state[1])
-
-        print("Current state: ", current_state[0])
-        
+        visited[current_state[0]] = (current_state[3], current_state[1])        
 
         if problem.isGoalState(current_state[0]):
-            # print(visited)
             return getSolution(current_state, visited)
         
         successors = problem.getSuccessors(current_state[0])
         for successor in successors:
-            print(successor[0])
-            print(visited)
-            print()
-            print()
             if successor[0] not in visited:
                 fringe.push((*successor, current_state[0]))
 
-    # print(visited)
     return []
 
 def uniformCostSearch(problem:SearchProblem)->List[Direction]:
@@ -186,10 +180,13 @@ def uniformCostSearch(problem:SearchProblem)->List[Direction]:
 
     fringe = util.PriorityQueue()
     fringe.push((start_state, Directions.STOP, 0, None), 0)
-    visited = { start_state: (None, Directions.STOP) } # key: position, value: Tuple[parent, Direction]
+    visited = dict() # key: position, value: Tuple[parent, Direction]
     
     while not fringe.isEmpty():
         current_state = fringe.pop()
+        if current_state[0] in visited:
+            continue
+
         visited[current_state[0]] = (current_state[3], current_state[1])
 
         if problem.isGoalState(current_state[0]):
