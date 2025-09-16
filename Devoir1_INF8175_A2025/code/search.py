@@ -175,7 +175,6 @@ def uniformCostSearch(problem:SearchProblem)->List[Direction]:
         INSÉREZ VOTRE SOLUTION À LA QUESTION 3 ICI
     '''
 
-    from game import Directions
     start_state = problem.getStartState()
 
     fringe = util.PriorityQueue()
@@ -184,6 +183,7 @@ def uniformCostSearch(problem:SearchProblem)->List[Direction]:
     
     while not fringe.isEmpty():
         current_state = fringe.pop()
+
         if current_state[0] in visited:
             continue
 
@@ -195,7 +195,10 @@ def uniformCostSearch(problem:SearchProblem)->List[Direction]:
         successors = problem.getSuccessors(current_state[0])
         for successor in successors:
             if successor[0] not in visited:
-                fringe.push((*successor, current_state[0]), current_state[2])
+                fringe.push(
+                    (successor[0], successor[1], current_state[2] + successor[2], current_state[0]),
+                    current_state[2] + successor[2]
+                )
         
     # Find solution
     solution = []
@@ -213,37 +216,45 @@ def nullHeuristic(state:GameState, problem:SearchProblem=None)->List[Direction]:
     """
     return 0
 
-def getPath(successors, state):
-    path = []
-    while successors[state][0] is not None:
-        path.append(successors[state][1])
-        state = successors[state][0]
-    path.reverse()
-    return path
-
 def aStarSearch(problem:SearchProblem, heuristic=nullHeuristic)->List[Direction]:
     """Search the node that has the lowest combined cost and heuristic first."""
     '''
         INSÉREZ VOTRE SOLUTION À LA QUESTION 4 ICI
     '''
-    current_state = problem.getStartState()
-    visited = set()
-    fringe = util.PriorityQueue()
-    fringe.push(current_state, 0 + heuristic(current_state, problem))
-    successors = {current_state: (None, None)} # position : (parent, action)
+    
+    start_state = problem.getStartState()
 
+    fringe = util.PriorityQueue()
+    fringe.push((start_state, Directions.STOP, 0, None), 0)
+    visited = dict() # key: position, value: Tuple[parent, Direction]
+    
     while not fringe.isEmpty():
         current_state = fringe.pop()
-        visited.add(current_state)
-        if problem.isGoalState(current_state):
-            return getPath(successors, current_state)
-        else:
-            for (successor, action, cost) in problem.getSuccessors(current_state):
-                if successor not in visited:
-                    successors[successor] = (current_state, action)
-                    fringe.push(successor, cost + heuristic(successor, problem))
 
-    return []
+        if current_state[0] in visited:
+            continue
+
+        visited[current_state[0]] = (current_state[3], current_state[1])
+
+        if problem.isGoalState(current_state[0]):
+            break
+        
+        successors = problem.getSuccessors(current_state[0])
+        for successor in successors:
+            if successor[0] not in visited:
+                fringe.push(
+                    (successor[0], successor[1], current_state[2] + successor[2], current_state[0]),
+                    current_state[2] + successor[2] + heuristic(successor[0], problem)
+                )
+        
+    # Find solution
+    solution = []
+    while visited[current_state[0]][1] != Directions.STOP:
+        current_state = visited[current_state[0]] # Doesn't matter if cost is not there
+        solution.append(current_state[1])
+
+    solution.reverse()
+    return solution
 
 
 # Abbreviations
