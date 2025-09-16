@@ -81,6 +81,18 @@ def tinyMazeSearch(problem:SearchProblem)->List[Direction]:
     w = Directions.WEST
     return  [s, s, w, s, w, w, s, w]
 
+from game import Directions
+
+def getSolution(current_state, visited):
+    solution = []
+    while visited[current_state[0]][1] != Directions.STOP:
+        current_state = visited[current_state[0]] # Doesn't matter if cost is not there
+        solution.append(current_state[1])
+
+    solution.reverse()
+    # print(solution)
+    return solution
+
 def depthFirstSearch(problem:SearchProblem)->List[Direction]:
     """
     Search the deepest nodes in the search tree first.
@@ -91,14 +103,13 @@ def depthFirstSearch(problem:SearchProblem)->List[Direction]:
     To get started, you might want to try some of these simple commands to
     understand the search problem that is being passed in:
 """
-    print("Start:", problem.getStartState())
-    print("Is the start a goal?", problem.isGoalState(problem.getStartState()))
-    print("Start's successors:", problem.getSuccessors(problem.getStartState()))
+    # print("Start:", problem.getStartState())
+    # print("Is the start a goal?", problem.isGoalState(problem.getStartState()))
+    # print("Start's successors:", problem.getSuccessors(problem.getStartState()))
 
     '''
         INSÉREZ VOTRE SOLUTION À LA QUESTION 1 ICI
     '''
-    from game import Directions
     start_state = problem.getStartState()
 
     fringe = util.Stack()
@@ -111,24 +122,14 @@ def depthFirstSearch(problem:SearchProblem)->List[Direction]:
         visited[current_state[0]] = (current_state[3], current_state[1])
 
         if problem.isGoalState(current_state[0]):
-            break
+            return getSolution(current_state, visited)
         
         successors = problem.getSuccessors(current_state[0])
         for successor in successors:
             if successor[0] not in visited:
                 fringe.push((*successor, current_state[0]))
-        
-    # Find solution
-    # print('\n\nVisited dict:', visited)
-    # print('\n')
-    solution = []
-    while visited[current_state[0]][1] != Directions.STOP:
-        # print(f'current pos: {current_state[0]}, direction to get here: {current_state[1]}')
-        current_state = visited[current_state[0]] # Doesn't matter if cost is not there
-        solution.append(current_state[1])
 
-    solution.reverse()
-    return solution
+    return []
 
 
 def breadthFirstSearch(problem:SearchProblem)->List[Direction]:
@@ -144,28 +145,33 @@ def breadthFirstSearch(problem:SearchProblem)->List[Direction]:
 
     fringe = util.Queue()
     fringe.push((start_state, Directions.STOP, 0, None))
-    visited = { start_state: (None, Directions.STOP) } # key: position, value: Tuple[parent, Direction]
+    visited = { start_state: (None, Directions.STOP) } # key: state, value: Tuple[parent, Direction]
     
     while not fringe.isEmpty():
         current_state = fringe.pop()
+        if current_state in visited:
+            continue
+
         visited[current_state[0]] = (current_state[3], current_state[1])
 
+        print("Current state: ", current_state[0])
+        
+
         if problem.isGoalState(current_state[0]):
-            break
+            # print(visited)
+            return getSolution(current_state, visited)
         
         successors = problem.getSuccessors(current_state[0])
         for successor in successors:
+            print(successor[0])
+            print(visited)
+            print()
+            print()
             if successor[0] not in visited:
                 fringe.push((*successor, current_state[0]))
-        
-    # Find solution
-    solution = []
-    while visited[current_state[0]][1] != Directions.STOP:
-        current_state = visited[current_state[0]] # Doesn't matter if cost is not there
-        solution.append(current_state[1])
 
-    solution.reverse()
-    return solution
+    # print(visited)
+    return []
 
 def uniformCostSearch(problem:SearchProblem)->List[Direction]:
     """Search the node of least total cost first."""
