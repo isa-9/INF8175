@@ -389,8 +389,12 @@ def cornersHeuristic(state, problem):
     '''
         INSÉREZ VOTRE SOLUTION À LA QUESTION 6 ICI
     '''
+    distances = []
+    for i, corner in enumerate(corners):
+        if not state[1][i]:
+            distances.append(abs(corner[0] - state[0][0]) + abs(corner[1] - state[0][1]))
     
-    return 0
+    return min(distances) if len(distances) > 0 else 0
 
 class AStarCornersAgent(SearchAgent):
     "A SearchAgent for FoodSearchProblem using A* and your foodHeuristic"
