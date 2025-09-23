@@ -460,6 +460,34 @@ class AStarFoodSearchAgent(SearchAgent):
         self.searchFunction = lambda prob: search.aStarSearch(prob, foodHeuristic)
         self.searchType = FoodSearchProblem
 
+def convexHull(points):
+    # from https://en.wikibooks.org/wiki/Algorithm_Implementation/Geometry/Convex_hull/Monotone_chain
+    points = sorted(set(points))
+
+    if len(points) <= 1:
+        return points
+
+    def cross(o, a, b):
+        """Cross product of OA and OB vectors (o->a x o->b)."""
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    # Build the lower hull
+    lower = []
+    for p in points:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
+            lower.pop()
+        lower.append(p)
+
+    # Build the upper hull
+    upper = []
+    for p in reversed(points):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
+            upper.pop()
+        upper.append(p)
+
+    # Concatenate lower and upper hulls, excluding the last point of each (duplicate)
+    return lower[:-1] + upper[:-1]
+
 def foodHeuristic(state, problem: FoodSearchProblem):
     """
     Your heuristic for the FoodSearchProblem goes here.
@@ -496,34 +524,19 @@ def foodHeuristic(state, problem: FoodSearchProblem):
     if problem.isGoalState(state):
         return 0
     
-    food_list = foodGrid.asList()
-    try:
-        convex_hull = []
-        if len(food_list) > 2:
-            from scipy.spatial import ConvexHull
-            hull = ConvexHull(food_list)
-            convex_hull = [food_list[i] for i in hull.vertices]
+    convex_hull = convexHull(foodGrid.asList())
 
-        # initial_pos
-        n_vertices = len(convex_hull)
-        hull_edges = [0] * n_vertices
-        for i, pos in enumerate(convex_hull):
-            next_index = (i+1) % n_vertices
-            hull_edges[i] = abs(convex_hull[i][0] - convex_hull[next_index][0]) + abs(convex_hull[i][1] - convex_hull[next_index][1])
-        
-        perimeter = sum(hull_edges)
+    n_vertices = len(convex_hull)
+    hull_edges = [0] * n_vertices
+    for i, pos in enumerate(convex_hull):
+        next_index = (i+1) % n_vertices
+        hull_edges[i] = abs(convex_hull[i][0] - convex_hull[next_index][0]) + abs(convex_hull[i][1] - convex_hull[next_index][1])
+    
+    perimeter = sum(hull_edges)
 
-        distances = []
-        for i, pos in enumerate(convex_hull):
-            distances.append(perimeter - max(hull_edges[i], hull_edges[(i-1)%n_vertices]) + abs(pos[0] - position[0]) + abs(pos[1] - position[1]))    
+    distances = []
+    for i, pos in enumerate(convex_hull):
+        distances.append(perimeter - max(hull_edges[i], hull_edges[(i-1)%n_vertices]) + abs(pos[0] - position[0]) + abs(pos[1] - position[1]))    
 
-        return min(distances)
-            
-    except:
-        # Convex hull didn't work
-        distances = []
-        for i, pos in enumerate(food_list):
-            distances.append(abs(pos[0] - position[0]) + abs(pos[1] - position[1]))
-
-        return max(distances)
+    return min(distances)
 
