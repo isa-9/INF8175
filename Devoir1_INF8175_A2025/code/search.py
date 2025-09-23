@@ -118,20 +118,21 @@ def depthFirstSearch(problem:SearchProblem)->List[Direction]:
     visited = dict() # key: position, value: Tuple[parent, Direction]
     
     while not fringe.isEmpty():
-        current_state = fringe.pop()
-
-        if current_state[0] in visited:
+        state_info = fringe.pop()
+        current_state, action, _, predecessor  = state_info
+        
+        if current_state in visited:
             continue
 
-        visited[current_state[0]] = (current_state[3], current_state[1])
+        visited[current_state] = (predecessor, action)
 
-        if problem.isGoalState(current_state[0]):
-            return getSolution(current_state, visited)
+        if problem.isGoalState(current_state):
+            return getSolution(state_info, visited)
         
-        successors = problem.getSuccessors(current_state[0])
+        successors = problem.getSuccessors(current_state)
         for successor in successors:
             if successor[0] not in visited:
-                fringe.push((*successor, current_state[0]))
+                fringe.push((*successor, current_state))
 
     return []
 
