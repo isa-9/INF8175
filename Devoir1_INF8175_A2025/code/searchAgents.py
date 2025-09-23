@@ -406,43 +406,43 @@ def cornersHeuristic(state, problem):
     position = state[0]
 
     DEPTH = 3
-    visited = {position}
+    visited = {}
     fringe = util.Queue()
     fringe.push((position, 0))
     
     while not fringe.isEmpty():
+        # print("fringe: ", fringe.list)
         current_pos = fringe.pop()
-
         if current_pos[0] in visited:
             continue
 
-        visited.add(current_pos[0])
+        visited[current_pos[0]] = current_pos[1]
 
         if current_pos[1] >= DEPTH:
             continue
         
-        next_positions = problem.getNextPositions(current_pos[0], walls)
+        next_positions = getNextPositions(current_pos[0], walls)
         for next_pos in next_positions:
             if next_pos not in visited:
                 fringe.push((next_pos, current_pos[1] + 1))            
 
-    print("\n\n\nvisited: ", visited)
-    for i, corner in enumerate(corners):
-        if not state[1][i]:
-            dx = corner[0] - position[0]
-            dy = corner[1] - position[1]
-            manhattan_distance = abs(dy) + abs(dx)
-            offsetx = 1 if dx > 0 else -1 if dx < 0 else 0
-            offsety = 1 if dy > 0 else -1 if dy < 0 else 0
-            
-            same_row = dy == 0 and dx != 0 and walls[position[0]+offsetx][position[1]]
-            same_column = dx == 0 and dy != 0 and walls[position[0]][position[1]+offsety]
+    for position, depth in visited.items():
+        for i, corner in enumerate(corners):
+            if not state[1][i]:
+                dx = corner[0] - position[0]
+                dy = corner[1] - position[1]
+                manhattan_distance = abs(dy) + abs(dx)
+                offsetx = 1 if dx > 0 else -1 if dx < 0 else 0
+                offsety = 1 if dy > 0 else -1 if dy < 0 else 0
+                
+                same_row = dy == 0 and dx != 0 and walls[position[0]+offsetx][position[1]]
+                same_column = dx == 0 and dy != 0 and walls[position[0]][position[1]+offsety]
 
-            
-            if same_row or same_column or walls[position[0]+offsetx][position[1]] and walls[position[0]][position[1]+offsety] :
-                manhattan_distance += 2
+                
+                if same_row or same_column or walls[position[0]+offsetx][position[1]] and walls[position[0]][position[1]+offsety] :
+                    manhattan_distance += 2
 
-            distances.append(manhattan_distance)
+                distances.append(manhattan_distance + depth)
     
     return min(distances) if len(distances) > 0 else 0
 
