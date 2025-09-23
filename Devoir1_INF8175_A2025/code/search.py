@@ -11,6 +11,8 @@
 # Student side autograding was added by Brad Miller, Nick Hay, and
 # Pieter Abbeel (pabbeel@cs.berkeley.edu).
 
+# Isabella Santacruz (2204379), Jeanne Provost (2208532)
+
 
 """
 In search.py, you will implement generic search algorithms which are called by

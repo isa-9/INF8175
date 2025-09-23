@@ -11,6 +11,8 @@
 # Student side autograding was added by Brad Miller, Nick Hay, and
 # Pieter Abbeel (pabbeel@cs.berkeley.edu).
 
+# Isabella Santacruz (2204379), Jeanne Provost (2208532)
+
 
 """
 This file contains all of the agents that can be selected to control Pacman.  To
@@ -296,7 +298,6 @@ class CornersProblem(search.SearchProblem):
         '''
             INSÉREZ VOTRE SOLUTION À LA QUESTION 5 ICI
         '''
-        self.costFn = lambda x: 1
 
 
     def getStartState(self):
@@ -350,9 +351,9 @@ class CornersProblem(search.SearchProblem):
             if not self.walls[nextx][nexty]:
                 next_eaten = tuple(True if (nextx, nexty) == pos else state[1][i] for i, pos in enumerate(self.corners))
 
-                nextState = ((nextx, nexty), next_eaten)
+                next_state = ((nextx, nexty), next_eaten)
                 cost = 0 if next_eaten.count(True) > current_count_eaten else 1
-                successors.append( ( nextState, action, cost) )
+                successors.append( ( next_state, action, cost) )
 
         self._expanded += 1 # DO NOT CHANGE
         return successors
@@ -390,9 +391,10 @@ def cornersHeuristic(state, problem):
         INSÉREZ VOTRE SOLUTION À LA QUESTION 6 ICI
     '''
     distances = []
+    position = state[0]
     for i, corner in enumerate(corners):
         if not state[1][i]:
-            distances.append(abs(corner[0] - state[0][0]) + abs(corner[1] - state[0][1]))
+            distances.append(abs(corner[0] - position[0]) + abs(corner[1] - position[1]))
     
     return max(distances) if len(distances) > 0 else 0
 
@@ -491,7 +493,37 @@ def foodHeuristic(state, problem: FoodSearchProblem):
     '''
         INSÉREZ VOTRE SOLUTION À LA QUESTION 7 ICI
     '''
+    if problem.isGoalState(state):
+        return 0
+    
+    food_list = foodGrid.asList()
+    try:
+        convex_hull = []
+        if len(food_list) > 2:
+            from scipy.spatial import ConvexHull
+            hull = ConvexHull(food_list)
+            convex_hull = [food_list[i] for i in hull.vertices]
 
+        # initial_pos
+        n_vertices = len(convex_hull)
+        hull_edges = [0] * n_vertices
+        for i, pos in enumerate(convex_hull):
+            next_index = (i+1) % n_vertices
+            hull_edges[i] = abs(convex_hull[i][0] - convex_hull[next_index][0]) + abs(convex_hull[i][1] - convex_hull[next_index][1])
+        
+        perimeter = sum(hull_edges)
 
-    return 0
+        distances = []
+        for i, pos in enumerate(convex_hull):
+            distances.append(perimeter - max(hull_edges[i], hull_edges[(i-1)%n_vertices]) + abs(pos[0] - position[0]) + abs(pos[1] - position[1]))    
+
+        return min(distances)
+            
+    except:
+        # Convex hull didn't work
+        distances = []
+        for i, pos in enumerate(food_list):
+            distances.append(abs(pos[0] - position[0]) + abs(pos[1] - position[1]))
+
+        return max(distances)
 
