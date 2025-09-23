@@ -370,19 +370,6 @@ class CornersProblem(search.SearchProblem):
             if self.walls[x][y]: return 999999
         return len(actions)
 
-
-def getNextPositions(pos, walls):
-    x,y = pos
-    next_positions = []
-    for action in [Directions.NORTH, Directions.SOUTH, Directions.EAST, Directions.WEST]:
-        dx, dy = Actions.directionToVector(action)
-        nextx, nexty = int(x + dx), int(y + dy)
-
-        if not walls[nextx][nexty]:
-            next_positions.append((nextx, nexty))
-    
-    return next_positions
-
 def cornersHeuristic(state, problem):
     """
     A heuristic for the CornersProblem that you defined.
@@ -403,48 +390,11 @@ def cornersHeuristic(state, problem):
         INSÉREZ VOTRE SOLUTION À LA QUESTION 6 ICI
     '''
     distances = []
-    position = state[0]
-
-    DEPTH = 3
-    visited = {}
-    fringe = util.Queue()
-    fringe.push((position, 0))
+    for i, corner in enumerate(corners):
+        if not state[1][i]:
+            distances.append(abs(corner[0] - state[0][0]) + abs(corner[1] - state[0][1]))
     
-    while not fringe.isEmpty():
-        # print("fringe: ", fringe.list)
-        current_pos = fringe.pop()
-        if current_pos[0] in visited:
-            continue
-
-        visited[current_pos[0]] = current_pos[1]
-
-        if current_pos[1] >= DEPTH:
-            continue
-        
-        next_positions = getNextPositions(current_pos[0], walls)
-        for next_pos in next_positions:
-            if next_pos not in visited:
-                fringe.push((next_pos, current_pos[1] + 1))            
-
-    for position, depth in visited.items():
-        for i, corner in enumerate(corners):
-            if not state[1][i]:
-                dx = corner[0] - position[0]
-                dy = corner[1] - position[1]
-                manhattan_distance = abs(dy) + abs(dx)
-                offsetx = 1 if dx > 0 else -1 if dx < 0 else 0
-                offsety = 1 if dy > 0 else -1 if dy < 0 else 0
-                
-                same_row = dy == 0 and dx != 0 and walls[position[0]+offsetx][position[1]]
-                same_column = dx == 0 and dy != 0 and walls[position[0]][position[1]+offsety]
-
-                
-                if same_row or same_column or walls[position[0]+offsetx][position[1]] and walls[position[0]][position[1]+offsety] :
-                    manhattan_distance += 2
-
-                distances.append(manhattan_distance + depth)
-    
-    return min(distances) if len(distances) > 0 else 0
+    return max(distances) if len(distances) > 0 else 0
 
 class AStarCornersAgent(SearchAgent):
     "A SearchAgent for FoodSearchProblem using A* and your foodHeuristic"
