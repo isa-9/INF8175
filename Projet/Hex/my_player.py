@@ -5,6 +5,8 @@ from seahorse.game.game_state import GameState
 from game_state_hex import GameStateHex
 from seahorse.utils.custom_exceptions import MethodNotImplementedError
 
+from dijkstra import dijkstra
+
 import math
 
 class MyPlayer(PlayerHex):
@@ -37,7 +39,9 @@ class MyPlayer(PlayerHex):
                 return state.get_player_score(self) - state.get_player_score(state.compute_next_player()), None
             score_star = - math.inf
             action_star = None
-            for a in state.get_possible_heavy_actions():
+
+            best_branches = dijkstra(state)
+            for a in best_branches:
                 next_state = a.get_next_game_state()
                 score, _ = min_value(next_state, current_level + 1)
                 if score > score_star:
@@ -55,8 +59,10 @@ class MyPlayer(PlayerHex):
                 return state.get_player_score(self) - state.get_player_score(state.compute_next_player()), None
             score_star = math.inf
             action_star = None
+
+            best_branches = dijkstra(state)
             
-            for a in state.get_possible_heavy_actions():
+            for a in best_branches:
                 next_state = a.get_next_game_state()
                 score, _ = max_value(next_state, current_level + 1)
                 if score < score_star:
