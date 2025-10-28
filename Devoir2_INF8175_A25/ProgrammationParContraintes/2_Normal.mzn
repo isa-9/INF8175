@@ -1,5 +1,5 @@
-% NOM_ETUDIANT_1 (MATRICULE_1)
-% NOM_ETUDIANT_2 (MATRICULE_2)
+% Jeanne Provost (2208532)
+% Isabella Santacruz (2204379)
 
 include "globals.mzn"; 
 
@@ -36,7 +36,21 @@ var int: fin_projet;
 %-----------------------------------------------------------------------------%
 % Partie étudiant
 %-----------------------------------------------------------------------------%
+% Contrainte limite ressources (énergie)
+constraint cumulative(debut_tache, duree_tache, ressource_tache, limite);
 
+% Contrainte démarrage simultané
+array[int] of int: lbound = [ 0 | i in 1..m];
+array[int] of int: ubound = [ 2 | i in 1..m];
+array[int] of int: cover = [ i | i in 1..m];
+
+constraint global_cardinality(debut_tache, cover, lbound, ubound);
+
+% fin_projet
+fin_tache = [debut_tache[i] + duree_tache[i] | i in 1..n];
+fin_projet = max(fin_tache);
+
+solve minimize fin_projet;
 
 %-----------------------------------------------------------------------------%
 
