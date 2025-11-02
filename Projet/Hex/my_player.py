@@ -31,6 +31,7 @@ class MyPlayer(PlayerHex):
         heuristic = 1
         def max_value(state: GameState, current_level: int):
             if current_level >= max_level:
+                # checker si possible_actions est pas vide avant de faire le choix, sinon ca chie
                 possible_actions = state.get_possible_light_actions()
                 action = random.choice(list(possible_actions))
                 return (heuristic, action)
@@ -61,7 +62,6 @@ class MyPlayer(PlayerHex):
             action_star = None
 
             best_branches = dijkstra(state)
-            
             for a in best_branches:
                 next_state = a.get_next_game_state()
                 score, _ = max_value(next_state, current_level + 1)
@@ -84,6 +84,6 @@ class MyPlayer(PlayerHex):
         """
 
         #TODO: Set max_level selon remaining_time and/or current_state
-        max_level = 5
+        max_level = 1
 
         return self.minimax_strategy(current_state, max_level)

@@ -1,3 +1,4 @@
+from collections import OrderedDict
 from dijkstar import Graph, find_path
 from seahorse.game.action import Action
 # from seahorse.game.game_state import GameState
@@ -17,8 +18,9 @@ def create_graph(current_state: GameStateHex) -> Graph:
     board: BoardHex = current_state.get_rep()
     grid_data = board.get_grid()
 
-    for i in board.dimensions[0]:
-        for j in board.dimensions[1]:
+    # Create graph nodes and edges, faudrait que ce soit undirected graph
+    for i in range(board.dimensions[0]):
+        for j in range(board.dimensions[1]):
             current_tile = grid_data[i][j]
             if len(current_tile) > 1 and current_tile[1] == current_state.next_player.get_piece_type():
                 break
@@ -27,16 +29,36 @@ def create_graph(current_state: GameStateHex) -> Graph:
                 cost = 1 if current_tile == " " else 0 # 0 if already our piece
                 graph.add_edge((i,j), adj, cost)
 
-    
+    # Add virtual start and end nodes
+    for i in range(board.dimensions[0]):
+        # si la case est libre ou de notre couleur, on ajoute une arête entre le noeud start et cette case
+        # todo : changer i 0 parce que des fois cest pas ce coté la 
+        if grid_data[i][0] in [" ", current_state.next_player.get_piece_type()]:
+            graph.add_edge("start", (i,0), 0)
+        if grid_data[i][-1] in [" ", current_state.next_player.get_piece_type()]:
+            graph.add_edge((i, len(grid_data[i]) - 1), "end", 0)
 
-
-    for grid_data in current_state.get_rep().get_grid():
-        if grid_data[]
-        for neighbours in get_adjacents(current_state, )
-        graph.add_edge(grid_data[])
-    return 
+    return graph
 
 # todo maybe change params (add branching factor)
 def dijkstra(current_state: GameStateHex) -> list[Action]:
+    print("allo")
+
+    best_actions = []
+    graph = create_graph(current_state)
+    print(graph)
+
+    actions = OrderedDict()
+
+    for action in current_state.get_possible_light_actions():
+        print(action)
+        cost_to_start = find_path(graph, "start", action.data['position']).total_cost
+        cost_to_end = find_path(graph, action.data['position'], "end").total_cost
+        actions[action.get_heavy_action(current_state)] = cost_to_start + cost_to_end
+
+    # choisir les x meilleurs
+    sorted_actions = sorted(actions.items(), key=lambda item: item[1])
+    for i in range(min(14, len(sorted_actions))):
+        best_actions.append(sorted_actions[i][0])
     
-    return []
+    return best_actions
