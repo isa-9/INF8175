@@ -1,5 +1,5 @@
-% NOM_ETUDIANT_1 (MATRICULE_1)
-% NOM_ETUDIANT_2 (MATRICULE_2)
+% Jeanne Provost (2208532)
+% Isabella Santacruz (2204379)
 
 include "globals.mzn";
 
@@ -23,8 +23,20 @@ var int: p;
 %-----------------------------------------------------------------------------%
 % Partie étudiant
 %-----------------------------------------------------------------------------%
+constraint chiffres[4] mod 2 = 0;
+constraint all_different(chiffres);
+constraint chiffres[1] > chiffres[2];
+constraint chiffres[3] < chiffres[4];
+constraint chiffres[2] > chiffres[4];
+constraint sum(i in 1..4) (chiffres[i]) > 15;
 
+p = product(i in 2..4) (chiffres[i]);
+solve minimize p;
 
+nombre = chiffres[1] * 1000 +
+         chiffres[2] * 100  +
+         chiffres[3] * 10   +
+         chiffres[4];
 %-----------------------------------------------------------------------------%
 
 output [
