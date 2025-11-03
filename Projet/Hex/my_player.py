@@ -9,6 +9,17 @@ from dijkstra import dijkstra
 
 import math
 
+def inverse_normalize(cost: int | float) -> float:
+    """Normalize by using the inverse. Prioritizes the little distances
+
+    Args:
+        cost (int | float): initial cost (0 at best)
+
+    Returns:
+        float: normalized score (1 at best)
+    """
+    return 1.0 / (1.0 + cost)
+
 class MyPlayer(PlayerHex):
     """
     Player class for Hex game
@@ -33,7 +44,7 @@ class MyPlayer(PlayerHex):
         def max_value(state: GameState, current_level: int):
             if current_level >= max_level:
                 # checker si possible_actions est pas vide avant de faire le choix, sinon ca chie
-                best_action = dijkstra(state, 1)[0]
+                best_action = dijkstra(state, 1, inverse_normalize)[0]
                 return (best_action[1], best_action[0])
             
             if state.is_done():
@@ -41,7 +52,7 @@ class MyPlayer(PlayerHex):
             score_star = - math.inf
             action_star = None
 
-            best_branches = dijkstra(state, branching_factor)
+            best_branches = dijkstra(state, branching_factor, inverse_normalize)
             for a in best_branches:
                 next_state = a[0].get_next_game_state()
                 score, _ = min_value(next_state, current_level + 1)
@@ -52,7 +63,7 @@ class MyPlayer(PlayerHex):
 
         def min_value(state: GameState, current_level: int):
             if current_level >= max_level:
-                best_action = dijkstra(state, 1)[0]
+                best_action = dijkstra(state, 1, inverse_normalize)[0]
                 return (best_action[1], best_action[0])
             
             if state.is_done():
@@ -60,7 +71,7 @@ class MyPlayer(PlayerHex):
             score_star = math.inf
             action_star = None
 
-            best_branches = dijkstra(state, branching_factor)
+            best_branches = dijkstra(state, branching_factor, inverse_normalize)
             for a in best_branches:
                 next_state = a[0].get_next_game_state()
                 score, _ = max_value(next_state, current_level + 1)

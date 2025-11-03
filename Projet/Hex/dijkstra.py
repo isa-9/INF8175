@@ -1,5 +1,5 @@
 from collections import OrderedDict
-from typing import List, Tuple
+from typing import Callable, List, Tuple
 from dijkstar import Graph, find_path
 from seahorse.game.action import Action
 # from seahorse.game.game_state import GameState
@@ -75,8 +75,8 @@ def create_graph(current_state: GameStateHex) -> Graph:
     return graph
 
 # todo maybe change params (add branching factor)
-def dijkstra(current_state: GameStateHex, branching_factor: int) -> list[Tuple[Action, int]]:
-    print("allo")
+def dijkstra(current_state: GameStateHex, branching_factor: int, normalizing_function: Callable[[int], float]) -> list[Tuple[Action, int]]:
+    # print("allo")
 
     best_actions = []
     graph = create_graph(current_state)
@@ -86,12 +86,15 @@ def dijkstra(current_state: GameStateHex, branching_factor: int) -> list[Tuple[A
 
     for action in current_state.get_possible_light_actions():
         # print(action)
-        cost_to_start = find_path(graph, "start", action.data['position']).total_cost
-        cost_to_end = find_path(graph, action.data['position'], "end").total_cost
-        actions[action.get_heavy_action(current_state)] = cost_to_start + cost_to_end
+        try:
+            cost_to_start = find_path(graph, "start", action.data['position']).total_cost
+            cost_to_end = find_path(graph, action.data['position'], "end").total_cost
+            actions[action.get_heavy_action(current_state)] = normalizing_function(cost_to_start + cost_to_end)
+        except Exception as e:
+            print(f"Exception caught for action {action.data['position']}. Action skipped.", e)
 
     # choisir les x meilleurs
-    sorted_actions = sorted(actions.items(), key=lambda item: item[1])
+    sorted_actions = sorted(actions.items(), key=lambda item: item[1], reverse=True)
     for i in range(min(branching_factor, len(sorted_actions))):
         best_actions.append(sorted_actions[i])
     
