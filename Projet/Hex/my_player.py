@@ -20,6 +20,18 @@ def inverse_normalize(cost: int | float) -> float:
     """
     return 1.0 / (1.0 + cost)
 
+
+def opp_inverse_normalize(cost: int | float) -> float:
+    """Normalize by using the inverse. Prioritizes the little distances
+
+    Args:
+        cost (int | float): initial cost (0 at best)
+
+    Returns:
+        float: normalized score (1 at best)
+    """
+    return 1 - inverse_normalize(cost)
+
 class MyPlayer(PlayerHex):
     """
     Player class for Hex game
@@ -48,30 +60,36 @@ class MyPlayer(PlayerHex):
                 return (best_action[1], best_action[0])
             
             if state.is_done():
-                return state.get_player_score(self) - state.get_player_score(state.compute_next_player()), None
+                return state.get_player_score(state.get_next_player()) - state.get_player_score(state.compute_next_player()), None
             score_star = - math.inf
             action_star = None
 
             best_branches = dijkstra(state, branching_factor, inverse_normalize)
             for a in best_branches:
+                # if current_level == 0 and a[1] == inverse_normalize(1):
+                #     # Only one tile left to win
+                #     print(f"One tile left!!")
+                #     return a[1], a[0]
                 next_state = a[0].get_next_game_state()
                 score, _ = min_value(next_state, current_level + 1)
                 if score > score_star:
                     score_star = score
                     action_star = a[0]
+            # if current_level == 0:
+            #     print(f"Score chosen: {score_star}")
             return (score_star, action_star)
 
         def min_value(state: GameState, current_level: int):
             if current_level >= max_level:
-                best_action = dijkstra(state, 1, inverse_normalize)[0]
+                best_action = dijkstra(state, 1, opp_inverse_normalize)[0]
                 return (best_action[1], best_action[0])
             
             if state.is_done():
-                return state.get_player_score(self) - state.get_player_score(state.compute_next_player()), None
+                return state.get_player_score(state.compute_next_player()) - state.get_player_score(state.get_next_player()), None
             score_star = math.inf
             action_star = None
 
-            best_branches = dijkstra(state, branching_factor, inverse_normalize)
+            best_branches = dijkstra(state, branching_factor, opp_inverse_normalize)
             for a in best_branches:
                 next_state = a[0].get_next_game_state()
                 score, _ = max_value(next_state, current_level + 1)

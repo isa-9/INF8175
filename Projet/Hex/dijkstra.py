@@ -9,7 +9,7 @@ from game_state_hex import GameStateHex
 
 def get_adjacents(current_state: GameStateHex, position):
     neighbours = current_state.get_neighbours(*position)
-    opponent_piece_type = 'B' if current_state.next_player.get_piece_type() == 'R' else 'B'
+    opponent_piece_type = 'B' if current_state.next_player.get_piece_type() == 'R' else 'R'
 
     return [value for key,value in neighbours.items() if value[0] not in [opponent_piece_type, "OUTSIDE"]]# and key in ["bot_left", "bot_right", "right"]]
 
@@ -89,7 +89,12 @@ def dijkstra(current_state: GameStateHex, branching_factor: int, normalizing_fun
         try:
             cost_to_start = find_path(graph, "start", action.data['position']).total_cost
             cost_to_end = find_path(graph, action.data['position'], "end").total_cost
-            actions[action.get_heavy_action(current_state)] = normalizing_function(cost_to_start + cost_to_end)
+            # if cost_to_end + cost_to_start - 1 == 1:
+            #     print(f"Final action found!: {action.data['position']}")
+
+            # -1 to not count the cost of the action itself twice
+            normalized_score = normalizing_function(cost_to_start + cost_to_end - 1) 
+            actions[action.get_heavy_action(current_state)] = normalized_score
         except Exception as e:
             print(f"Exception caught for action {action.data['position']}. Action skipped.", e)
 
