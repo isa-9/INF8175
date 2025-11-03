@@ -26,48 +26,47 @@ class MyPlayer(PlayerHex):
             name (str, optional): Name of the player (default is "bob")
         """
         super().__init__(piece_type, name)
+        self.turn = 0
 
-    def minimax_strategy(self, currentState: GameState, max_level: int) -> Action:
+    def minimax_strategy(self, currentState: GameState, max_level: int, branching_factor: int) -> Action:
         heuristic = 1
         def max_value(state: GameState, current_level: int):
             if current_level >= max_level:
                 # checker si possible_actions est pas vide avant de faire le choix, sinon ca chie
-                possible_actions = state.get_possible_light_actions()
-                action = random.choice(list(possible_actions))
-                return (heuristic, action)
+                best_action = dijkstra(state, 1)[0]
+                return (best_action[1], best_action[0])
             
             if state.is_done():
                 return state.get_player_score(self) - state.get_player_score(state.compute_next_player()), None
             score_star = - math.inf
             action_star = None
 
-            best_branches = dijkstra(state)
+            best_branches = dijkstra(state, branching_factor)
             for a in best_branches:
-                next_state = a.get_next_game_state()
+                next_state = a[0].get_next_game_state()
                 score, _ = min_value(next_state, current_level + 1)
                 if score > score_star:
                     score_star = score
-                    action_star = a
+                    action_star = a[0]
             return (score_star, action_star)
 
         def min_value(state: GameState, current_level: int):
             if current_level >= max_level:
-                possible_actions = state.get_possible_light_actions()
-                action = random.choice(list(possible_actions))
-                return (heuristic, action)
+                best_action = dijkstra(state, 1)[0]
+                return (best_action[1], best_action[0])
             
             if state.is_done():
                 return state.get_player_score(self) - state.get_player_score(state.compute_next_player()), None
             score_star = math.inf
             action_star = None
 
-            best_branches = dijkstra(state)
+            best_branches = dijkstra(state, branching_factor)
             for a in best_branches:
-                next_state = a.get_next_game_state()
+                next_state = a[0].get_next_game_state()
                 score, _ = max_value(next_state, current_level + 1)
                 if score < score_star:
                     score_star = score
-                    action_star = a
+                    action_star = a[0]
             return (score_star, action_star)
         
         return max_value(currentState, 0)[1]
@@ -82,8 +81,10 @@ class MyPlayer(PlayerHex):
         Returns:
             Action: The best action as determined by minimax.
         """
+        self.turn += 1
 
         #TODO: Set max_level selon remaining_time and/or current_state
-        max_level = 1
+        max_level = 2
+        branching_factor = 7
 
-        return self.minimax_strategy(current_state, max_level)
+        return self.minimax_strategy(current_state, max_level, branching_factor)

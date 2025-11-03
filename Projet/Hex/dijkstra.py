@@ -1,5 +1,5 @@
 from collections import OrderedDict
-from typing import List
+from typing import List, Tuple
 from dijkstar import Graph, find_path
 from seahorse.game.action import Action
 # from seahorse.game.game_state import GameState
@@ -9,10 +9,9 @@ from game_state_hex import GameStateHex
 
 def get_adjacents(current_state: GameStateHex, position):
     neighbours = current_state.get_neighbours(*position)
-    # for key,value in neighbours.items():
-        # if value[0] != current_state.next_player.get_piece_type():
+    opponent_piece_type = 'B' if current_state.next_player.get_piece_type() == 'R' else 'B'
 
-    return [value[1] for _,value in neighbours.items() if value[0] not in [current_state.next_player.get_piece_type(), "OUTSIDE"] ]
+    return [value for key,value in neighbours.items() if value[0] not in [opponent_piece_type, "OUTSIDE"]]# and key in ["bot_left", "bot_right", "right"]]
 
 
 def add_border_edges(graph: Graph, current_state: GameStateHex, board: BoardHex):
@@ -23,23 +22,33 @@ def add_border_edges(graph: Graph, current_state: GameStateHex, board: BoardHex)
     if player1 == current_state.next_player.get_id(): # Current player is red
         for i in range(board.dimensions[0]):
             # si la case est libre ou de notre couleur, on ajoute une arête entre le noeud start et cette case
-            if grid_data[0][i] in [" ", current_state.next_player.get_piece_type()]:
-                graph.add_edge("start", (i,0), 0)
-            if grid_data[-1][i] in [" ", current_state.next_player.get_piece_type()]:
-                graph.add_edge((i, len(grid_data[i]) - 1), "end", 0)
+            if grid_data[0][i] == " ":
+                graph.add_edge("start", (0, i), 1)
+            elif len(grid_data[0][1]) > 1 and grid_data[0][i][1] == 'R':
+                graph.add_edge("start", (0, i), 0)
+            
+            if grid_data[-1][i] == " ":
+                graph.add_edge((len(grid_data[i]) - 1, i), "end", 1)
+            elif len(grid_data[-1][i]) > 1 and grid_data[-1][i][1] == 'R':
+                graph.add_edge((len(grid_data[i]) - 1, i), "end", 0)
                 
     else: # Current player is blue
         for i in range(board.dimensions[0]):
             # si la case est libre ou de notre couleur, on ajoute une arête entre le noeud start et cette case
-            if grid_data[i][0] in [" ", current_state.next_player.get_piece_type()]:
+            if grid_data[i][0] == " " :
+                graph.add_edge("start", (i,0), 1)
+            elif len(grid_data[i][0]) > 1 and grid_data[i][0][1] == 'B':
                 graph.add_edge("start", (i,0), 0)
-            if grid_data[i][-1] in [" ", current_state.next_player.get_piece_type()]:
+
+            if grid_data[i][-1] == " ":
+                graph.add_edge((i, len(grid_data[i]) - 1), "end", 1)
+            elif len(grid_data[i][-1]) > 1 and grid_data[i][-1][1] == 'B':
                 graph.add_edge((i, len(grid_data[i]) - 1), "end", 0)
 
     
 
 def create_graph(current_state: GameStateHex) -> Graph:
-    graph = Graph()
+    graph = Graph(undirected=True)
     board: BoardHex = current_state.get_rep()
     grid_data = board.get_grid()
 
@@ -53,8 +62,12 @@ def create_graph(current_state: GameStateHex) -> Graph:
                 continue
 
             for adj in get_adjacents(current_state, (i,j)):
-                cost = 1 if current_tile == " " else 0 # 0 if already our piece
-                graph.add_edge((i,j), adj, cost)
+                cost = 0
+                if adj[0] == "EMPTY": # We have to put a piece in adj to connect
+                    cost += 1
+                if current_tile == " ": # We have to put a piece in current_tile to connect
+                    cost += 1
+                graph.add_edge((i,j), adj[1], cost)
 
     # Add virtual start and end nodes
     add_border_edges(graph, current_state, board)
@@ -62,7 +75,7 @@ def create_graph(current_state: GameStateHex) -> Graph:
     return graph
 
 # todo maybe change params (add branching factor)
-def dijkstra(current_state: GameStateHex) -> list[Action]:
+def dijkstra(current_state: GameStateHex, branching_factor: int) -> list[Tuple[Action, int]]:
     print("allo")
 
     best_actions = []
@@ -79,7 +92,7 @@ def dijkstra(current_state: GameStateHex) -> list[Action]:
 
     # choisir les x meilleurs
     sorted_actions = sorted(actions.items(), key=lambda item: item[1])
-    for i in range(min(14, len(sorted_actions))):
-        best_actions.append(sorted_actions[i][0])
+    for i in range(min(branching_factor, len(sorted_actions))):
+        best_actions.append(sorted_actions[i])
     
     return best_actions
