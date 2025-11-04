@@ -73,14 +73,12 @@ def solve(schedule):
     """
     start_time = time.time()
 
-    MAX_TIME = 120
+    MAX_TIME = 3*60
 
     s = generate_initial_solution(schedule)
     best_s = s
-    print(len(s.keys()))
 
     while time.time() - start_time < MAX_TIME:
-    # for _ in range(1):
         s = local_search(schedule, time.time() - start_time < MAX_TIME)
         if len(s.keys()) < len(best_s.keys()):
             print(len(s.keys()))
