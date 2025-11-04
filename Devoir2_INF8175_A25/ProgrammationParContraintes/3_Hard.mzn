@@ -1,5 +1,5 @@
-% NOM_ETUDIANT_1 (MATRICULE_1)
-% NOM_ETUDIANT_2 (MATRICULE_2)
+% Jeanne Provost (2208532)
+% Isabella Santacruz (2204379)
 
 include "globals.mzn"; 
 
@@ -9,9 +9,9 @@ include "globals.mzn";
 
 % Nombre de villes à visiter + point de départ de la tournée
 int: n;
- % Distance entre chaque villes (symmétrique)
+% Distance entre chaque villes (symmétrique)
 array[1..n,1..n] of int: distance;
- % Distance minimale possible entre deux villes différentes
+% Distance minimale possible entre deux villes différentes
 int: min_val = min([distance[i,j] | i,j in 1..n where distance[i,j] > 0]);
 % Distance maximale possible entre deux villes différentes
 int: max_val = max([distance[i,j] | i,j in 1..n]);
@@ -49,6 +49,31 @@ var int: temps_trajet;
 % Partie étudiant
 %-----------------------------------------------------------------------------%
 
+% passe par toutes les villes une seule fois
+constraint all_different(chemin_tournee);
+constraint all_different(circuit_tournee);
+constraint circuit(circuit_tournee);
+
+% lie circuit et chemin
+constraint chemin_tournee[n] = 1;
+constraint circuit_tournee[chemin_tournee[n]] = chemin_tournee[1];
+constraint forall(i in 1..n-1) (
+  circuit_tournee[chemin_tournee[i]] = chemin_tournee[i+1]
+);
+
+% calcule cumul_temps
+constraint cumul_temps[1] = distance[chemin_tournee[n], chemin_tournee[1]] + temps_attente[chemin_tournee[1]];
+constraint forall(i in 2..n)(
+  cumul_temps[i] = cumul_temps[i-1] + distance[chemin_tournee[i-1], chemin_tournee[i]] + temps_attente[chemin_tournee[i]]
+);
+
+% arrive dans la fenêtre d'arrivée
+constraint forall(i in 1..n) (cumul_temps[i] <= fenetre_arrivee[chemin_tournee[i],2] /\ cumul_temps[i] >= fenetre_arrivee[chemin_tournee[i],1]);
+
+
+constraint temps_trajet = cumul_temps[n];
+% essaie les valeurs de chemin_tournee en ordre croissant
+solve :: int_search(chemin_tournee, input_order, indomain_min, complete) minimize temps_trajet;
 
 %-----------------------------------------------------------------------------%
 
