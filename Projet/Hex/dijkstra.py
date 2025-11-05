@@ -1,11 +1,21 @@
 from collections import OrderedDict
+from dataclasses import dataclass
 from typing import Callable, List, Tuple
 from dijkstar import Graph, find_path
 from seahorse.game.action import Action
 # from seahorse.game.game_state import GameState
 
+from Hex.player_hex import PlayerHex
 from board_hex import BoardHex
 from game_state_hex import GameStateHex
+
+
+@dataclass
+class GameInfo:
+    current_state: GameStateHex
+    current_player: PlayerHex
+    opponent_player: PlayerHex
+
 
 def get_adjacents(current_state: GameStateHex, position):
     neighbours = current_state.get_neighbours(*position)
@@ -47,7 +57,8 @@ def add_border_edges(graph: Graph, current_state: GameStateHex, board: BoardHex)
 
     
 
-def create_graph(current_state: GameStateHex) -> Graph:
+def create_graph(game_info: GameInfo) -> Graph:
+    current_state = game_info.current_state
     graph = Graph(undirected=True)
     board: BoardHex = current_state.get_rep()
     grid_data = board.get_grid()
@@ -78,8 +89,14 @@ def create_graph(current_state: GameStateHex) -> Graph:
 def dijkstra(current_state: GameStateHex, branching_factor: int, normalizing_function: Callable[[int], float]) -> list[Tuple[Action, int]]:
     # print("allo")
 
+    game_info = GameInfo(
+        current_state,
+        current_state.get_next_player(), 
+        current_state.compute_next_player()
+    )
+
     best_actions = []
-    graph = create_graph(current_state)
+    graph = create_graph(game_info)
     # print(graph)
 
     actions = OrderedDict()
