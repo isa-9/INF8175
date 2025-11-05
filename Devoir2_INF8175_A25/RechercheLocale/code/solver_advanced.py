@@ -1,3 +1,7 @@
+# Soumis par
+# Jeanne   Provost   (2208532)
+# Isabella Santacruz (2204379)
+
 import math
 import random
 import time
