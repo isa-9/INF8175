@@ -55,13 +55,14 @@ class MyPlayer(PlayerHex):
         heuristic = 1
         dijkstra_calc = DijkstraCalculator()
         def max_value(state: GameState, current_level: int):
+            if state.is_done():
+                return state.get_player_score(state.get_next_player()) - state.get_player_score(state.compute_next_player()), None
+            
             if current_level >= max_level:
                 # checker si possible_actions est pas vide avant de faire le choix, sinon ca chie
                 best_action = dijkstra_calc.dijkstra(state, 1, inverse_normalize)[0]
                 return (best_action[1], best_action[0])
-            
-            if state.is_done():
-                return state.get_player_score(state.get_next_player()) - state.get_player_score(state.compute_next_player()), None
+
             score_star = - math.inf
             action_star = None
 
@@ -81,12 +82,13 @@ class MyPlayer(PlayerHex):
             return (score_star, action_star)
 
         def min_value(state: GameState, current_level: int):
+            if state.is_done():
+                return state.get_player_score(state.compute_next_player()) - state.get_player_score(state.get_next_player()), None
+            
             if current_level >= max_level:
                 best_action = dijkstra_calc.dijkstra(state, 1, opp_inverse_normalize)[0]
                 return (best_action[1], best_action[0])
             
-            if state.is_done():
-                return state.get_player_score(state.compute_next_player()) - state.get_player_score(state.get_next_player()), None
             score_star = math.inf
             action_star = None
 
@@ -114,7 +116,7 @@ class MyPlayer(PlayerHex):
         self.turn += 1
 
         #TODO: Set max_level selon remaining_time and/or current_state
-        max_level = 2
-        branching_factor = 7
+        max_level = 3
+        branching_factor = 4
 
         return self.minimax_strategy(current_state, max_level, branching_factor)
