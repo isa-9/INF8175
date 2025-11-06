@@ -5,7 +5,7 @@ from seahorse.game.game_state import GameState
 from game_state_hex import GameStateHex
 from seahorse.utils.custom_exceptions import MethodNotImplementedError
 
-from dijkstra import dijkstra
+from dijkstra import DijkstraCalculator
 
 import math
 
@@ -53,10 +53,11 @@ class MyPlayer(PlayerHex):
 
     def minimax_strategy(self, currentState: GameState, max_level: int, branching_factor: int) -> Action:
         heuristic = 1
+        dijkstra_calc = DijkstraCalculator()
         def max_value(state: GameState, current_level: int):
             if current_level >= max_level:
                 # checker si possible_actions est pas vide avant de faire le choix, sinon ca chie
-                best_action = dijkstra(state, 1, inverse_normalize)[0]
+                best_action = dijkstra_calc.dijkstra(state, 1, inverse_normalize)[0]
                 return (best_action[1], best_action[0])
             
             if state.is_done():
@@ -64,7 +65,7 @@ class MyPlayer(PlayerHex):
             score_star = - math.inf
             action_star = None
 
-            best_branches = dijkstra(state, branching_factor, inverse_normalize)
+            best_branches = dijkstra_calc.dijkstra(state, branching_factor, inverse_normalize)
             for a in best_branches:
                 # if current_level == 0 and a[1] == inverse_normalize(1):
                 #     # Only one tile left to win
@@ -81,7 +82,7 @@ class MyPlayer(PlayerHex):
 
         def min_value(state: GameState, current_level: int):
             if current_level >= max_level:
-                best_action = dijkstra(state, 1, opp_inverse_normalize)[0]
+                best_action = dijkstra_calc.dijkstra(state, 1, opp_inverse_normalize)[0]
                 return (best_action[1], best_action[0])
             
             if state.is_done():
@@ -89,7 +90,7 @@ class MyPlayer(PlayerHex):
             score_star = math.inf
             action_star = None
 
-            best_branches = dijkstra(state, branching_factor, opp_inverse_normalize)
+            best_branches = dijkstra_calc.dijkstra(state, branching_factor, opp_inverse_normalize)
             for a in best_branches:
                 next_state = a[0].get_next_game_state()
                 score, _ = max_value(next_state, current_level + 1)
