@@ -103,21 +103,19 @@ class MyPlayer(PlayerHex):
         
         return max_value(currentState, 0)[1]
 
-    def choose_parameters(self, current_state: GameState, remaining_time: int = 1e9):
+    def choose_parameters(self, remaining_time: int = 1e9):
         """
-        Choose parameters for the minimax algorithm based on the current game state and remaining time.
+        Choose parameters for the minimax algorithm based on the turn and remaining time.
 
         Args:
-            current_state (GameState): The current game state.
             remaining_time (int, optional): Remaining time for the player.
         Returns:
             tuple: A tuple containing max_level and branching_factor.
         """
-        print(current_state.rep)
-
         max_level = 2
         branching_factor = 10
 
+        # FIXME mettre des vraies bornes
         if self.turn <= 4:
             max_level = 2
             branching_factor = 6
@@ -129,8 +127,8 @@ class MyPlayer(PlayerHex):
             branching_factor = 5
 
         # mettre en commentaire quand va vouloir le tester
-        max_level = 1
-        branching_factor = 1
+        max_level = 2
+        branching_factor = 10
 
         return (max_level, branching_factor)
 
@@ -148,6 +146,6 @@ class MyPlayer(PlayerHex):
         self.turn += 1
 
         #TODO: Set max_level selon remaining_time and/or current_state
-        max_level, branching_factor = self.choose_parameters(current_state, remaining_time)
+        max_level, branching_factor = self.choose_parameters(remaining_time)
 
         return self.minimax_strategy(current_state, max_level, branching_factor)
