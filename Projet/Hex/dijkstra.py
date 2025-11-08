@@ -91,10 +91,11 @@ class DijkstraCalculator:
         cost_to_start = find_path(player_graph, "start", action.data['position']).total_cost
         cost_to_end = find_path(player_graph, action.data['position'], "end").total_cost
 
+        # on peut le laisser finalement, parce que de toute facon tlm a +1 et le cout est meme pas actually ce quon croit
         # -1 to not count the cost of the action itself twice
         return cost_to_start + cost_to_end - 1
     
-    def choose_best_actions(self, current_player_actions: dict, opponent_player_actions: dict, branching_factor: int, test_c, test_o, normalizing_function) -> list[Tuple[Action, int]]:
+    def choose_best_actions(self, current_player_actions: dict, opponent_player_actions: dict, branching_factor: int, normalizing_function) -> list[Tuple[Action, int]]:
         final_actions = OrderedDict()
 
         # trier les deux dictionnaires en fonction de leur cout et changer pour un ranking (0 pour le meilleur, n pour le pire)
@@ -128,48 +129,6 @@ class DijkstraCalculator:
         sorted_player_actions = sorted(final_actions.items(), key=lambda item: item[1], reverse=True)
         for i in range(min(branching_factor, len(sorted_player_actions))):
             best_actions.append(sorted_player_actions[i])
-
-        # JE L'ENLEVE PAS POUR L'INSTANT CAR C'EST BON POUR LES PRINTS
-        # t_final_actions = OrderedDict()
-        
-        # t_s_c_a = sorted(test_c.items(), key=lambda item: item[1])
-        # t_c_a = OrderedDict()
-        # rank = -1
-        # last_score = None
-        # for action, score in t_s_c_a:
-        #     if score != last_score:
-        #         last_score = score
-        #         rank += 1
-        #     t_c_a[action] = rank
-        # # print("sorted current actions:", t_s_c_a)
-        # # print("ranked current actions:", t_c_a)
-
-        # t_s_o_a = sorted(test_o.items(), key=lambda item: item[1])
-        # t_o_a = OrderedDict()
-        # rank = -1
-        # last_score = None
-        # for action, score in t_s_o_a:
-        #     if score != last_score:
-        #         last_score = score
-        #         rank += 1
-        #     t_o_a[action] = rank
-        # # print("sorted opponent actions:", t_s_o_a)
-        # # print("ranked opponent actions:", t_o_a)
-
-        # for action in test_c.keys():
-        #     final_score = normalizing_function(t_c_a[action] + t_o_a[action])
-        #     t_final_actions[action] = final_score
-
-
-        # t_best_actions = []
-        # test_sorted = sorted(t_final_actions.items(), key=lambda item: item[1], reverse=True)
-        # for i in range(min(branching_factor, len(test_sorted))):
-        #     t_best_actions.append(test_sorted[i])
-
-        # print("best actions are:", t_best_actions)
-        # if len(t_best_actions) > 1:
-        #     print("current actions are: ", [(action[0], t_c_a[action[0]]) for action in t_best_actions])
-        #     print("opponent actions are:", [(action[0], t_o_a[action[0]]) for action in t_best_actions])
         
         return best_actions
 
@@ -185,21 +144,18 @@ class DijkstraCalculator:
 
         current_player_actions = OrderedDict()
         opponent_player_actions = OrderedDict()
-        test_current = {}
-        test_opponent = {}
 
         for action in current_state.get_possible_light_actions():
             try:
                 heavy_action = action.get_heavy_action(self._game_info.current_state)
+
                 current_player_score = self.calculate_cost(action, current_player_graph)
                 current_player_actions[heavy_action] = current_player_score
-                test_current[action.data["position"]] = current_player_score
-                
+
                 opponent_player_score = self.calculate_cost(action, opponent_player_graph)
                 opponent_player_actions[heavy_action] = opponent_player_score
-                test_opponent[action.data["position"]] = opponent_player_score
             except Exception as e:
                 print(f"No path found for action {action.data['position']}. Action skipped.", e)
 
-        # choisir les x meilleurs
-        return self.choose_best_actions(current_player_actions, opponent_player_actions, branching_factor, test_current, test_opponent, normalizing_function)
+        # choisir les {branching_factor} meilleurs
+        return self.choose_best_actions(current_player_actions, opponent_player_actions, branching_factor, normalizing_function)
