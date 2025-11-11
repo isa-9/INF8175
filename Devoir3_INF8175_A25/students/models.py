@@ -29,6 +29,7 @@ class PerceptronModel(object):
         Returns: a node containing a single number (the score)
         """
         "*** TODO: COMPLETE HERE FOR QUESTION 1 ***"
+        return nn.DotProduct(x, self.w)
 
     def get_prediction(self, x: nn.Constant) -> int:
         """
@@ -37,12 +38,23 @@ class PerceptronModel(object):
         Returns: 1 or -1
         """
         "*** TODO: COMPLETE HERE FOR QUESTION 1 ***"
+        scalar = nn.as_scalar(self.run(x))
+        return 1 if scalar >= 0 else -1
 
     def train(self, dataset: PerceptronDataset) -> None:
         """
         Train the perceptron until convergence.
         """
         "*** TODO: COMPLETE HERE FOR QUESTION 1 ***"
+
+        modified = True
+        while modified:
+            modified = False
+            for x,y in dataset.iterate_once(1):
+                y_predict = self.get_prediction(x)
+                if y_predict != nn.as_scalar(y):
+                    self.w.update(x, nn.as_scalar(y))
+                    modified = True
 
 
 class RegressionModel(object):
