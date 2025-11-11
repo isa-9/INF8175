@@ -117,7 +117,7 @@ class MyPlayer(PlayerHex):
 
         # FIXME mettre des vraies bornes
         if self.turn <= 4:
-            max_level = 2
+            # max_level = 2
             branching_factor = 6
         elif self.turn <= 10:
             max_level = 2
@@ -127,7 +127,7 @@ class MyPlayer(PlayerHex):
             branching_factor = 5
 
         # mettre en commentaire quand va vouloir le tester
-        max_level = 2
+        max_level = 1 # 3 if remaining_time > 200 else 2
         branching_factor = 10
 
         return (max_level, branching_factor)

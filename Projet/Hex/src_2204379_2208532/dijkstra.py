@@ -25,6 +25,49 @@ class DijkstraCalculator:
         return [value for key,value in neighbours.items() if value[0] not in [opponent_piece_type, "OUTSIDE"]]# and key in ["bot_left", "bot_right", "right"]]
 
 
+    def get_neigbour_bridges(self, i:int ,j: int):
+        board = self._game_info.current_state.get_rep()
+        
+        neighbours = {"top":(i-2, j+1), "top_left":(i-1,j-1), "top_right":(i-1, j+2), "bot_left":(i+1, j-2), "bot_right":(i+1, j+1), "bot":(i+2, j-1)}
+        for k,v in neighbours.items():
+            if v not in board.env.keys():
+                if v[0] < 0 or v[1] < 0 or v[0] >= board.dimensions[0] or v[1] >= board.dimensions[1]:
+                    neighbours[k] = ("OUTSIDE", neighbours[k])
+                else:
+                    neighbours[k] = ("EMPTY",neighbours[k])
+            else:
+                neighbours[k] = (board.env[neighbours[k]].get_type(),neighbours[k])
+        return neighbours
+
+
+    def get_adjacent_bridges(self, position, player: PlayerHex):
+        current_state = self._game_info.current_state
+        neighbour_bridges = self.get_neigbour_bridges(*position)
+        opponent_piece_type = 'B' if player.get_piece_type() == 'R' else 'R'
+
+        neighbours = current_state.get_neighbours(*position)
+        required_tiles = {
+            "top":       ("top_left", "top_right"), 
+            "top_left":  ("left", "top_left"), 
+            "top_right": ("top_right", "right"), 
+            "bot_left":  ("left", "bot_left"), 
+            "bot_right": ("right", "bot_right"), 
+            "bot":       ("bot_left", "bot_right")
+        }
+
+        # Check if both of the required tiles for the template are empty
+        possible_bridges = {
+            key: bridge
+            for key, bridge in neighbour_bridges.items()
+            if all(
+                neighbours[t][0] == "EMPTY"
+                for t in required_tiles[key]
+            )
+        }
+
+        return [value for key,value in possible_bridges.items() if value[0] not in [opponent_piece_type, "OUTSIDE"]]
+
+
     def add_border_edges(self, graph: Graph, board: BoardHex, player: PlayerHex):
         current_state = self._game_info.current_state
         grid_data = board.get_grid()
@@ -57,6 +100,61 @@ class DijkstraCalculator:
                 elif len(grid_data[i][-1]) > 1 and grid_data[i][-1][1] == 'B':
                     graph.add_edge((i, len(grid_data[i]) - 1), "end", 0)
 
+
+    def add_border_bridges(self, graph: Graph, board: BoardHex, player: PlayerHex):
+        """Add edges from the border to the second row by a bridge template.
+
+        Since we don't want our algorithm to think he's already connected
+        to the border only by the bridge, the cost of it should always be
+        more than 1 (the cost to put a tile in the border), but less than
+        2 (the cost to not use the bridge)
+
+        Args:
+            graph (Graph): Graph to which we add the edges
+            board (BoardHex): Current board
+            player (PlayerHex): Player of the graph
+        """
+
+        current_state = self._game_info.current_state
+        grid_data = board.get_grid()
+        dim = board.dimensions[0]
+
+        # Note: player1 is red, player2 is blue
+        player1, player2 = current_state.players[0].id, current_state.players[1].id
+        if player1 == player.get_id(): # Current player is red
+            for i in range(dim):
+                # Check if both of the required tiles are empty
+                is_bridge_possible = graph._data.get("start", {}).get((0, i), None) == 1 and graph._data.get("start", {}).get((0, i+1), None) == 1
+                if is_bridge_possible:
+                    if grid_data[1][i] == " ":
+                        graph.add_edge("start", (1, i), 1.5)
+                    elif len(grid_data[1][i]) > 1 and grid_data[1][i][1] == 'R':
+                        graph.add_edge("start", (1, i), 1.25)
+                
+                # Check if both of the required tiles are empty
+                is_bridge_possible = graph._data.get("end", {}).get((dim-1, i), None) == 1 and graph._data.get("end", {}).get((dim-1, i-1), None) == 1
+                if is_bridge_possible:
+                    if grid_data[-2][i] == " ":
+                        graph.add_edge((dim - 2, i), "end", 1.5)
+                    elif len(grid_data[-2][i]) > 1 and grid_data[-2][i][1] == 'R':
+                        graph.add_edge((dim - 2, i), "end", 1.25)
+                    
+        else: # Current player is blue
+            for i in range(dim):
+                # Check if both of the required tiles are empty
+                is_bridge_possible = graph._data.get("start", {}).get((i, 0), None) == 1 and graph._data.get("start", {}).get((i+1, 0), None) == 1
+                if is_bridge_possible:
+                    if grid_data[i][1] == " " :
+                        graph.add_edge("start", (i,1), 1.5)
+                    elif len(grid_data[i][1]) > 1 and grid_data[i][1][1] == 'B':
+                        graph.add_edge("start", (i,1), 1.25)
+
+                # Check if both of the required tiles are empty
+                is_bridge_possible = graph._data.get("end", {}).get((i, dim-1), None) == 1 and graph._data.get("end", {}).get((i-1, dim-1), None) == 1
+                if grid_data[i][-2] == " ":
+                    graph.add_edge((i, dim - 2), "end", 1.5)
+                elif len(grid_data[i][-2]) > 1 and grid_data[i][-2][1] == 'B':
+                    graph.add_edge((i, dim - 2), "end", 1.25)
         
 
     def create_graph(self, player: PlayerHex) -> Graph:
@@ -82,8 +180,25 @@ class DijkstraCalculator:
                         cost += 1
                     graph.add_edge((i,j), adj[1], cost)
 
+                for adj_bridge in self.get_adjacent_bridges((i,j), player):
+                    # A bridge guarantees us we'll be able to move by 2 positions with a cost of 1
+                    # Hence, we divided the cost by 2 
+                    n_empty_tiles = 0
+                    if adj_bridge[0] == "EMPTY":# and current_tile != " ": # We have to put a piece in adj_bridge to connect
+                        n_empty_tiles += 1
+                    if current_tile == " ": # We have to put a piece in current_tile to connect
+                        n_empty_tiles += 1
+
+                    if n_empty_tiles == 0:
+                        graph.add_edge((i,j), adj_bridge[1], 2.1)
+                    elif n_empty_tiles == 1:
+                        graph.add_edge((i,j), adj_bridge[1], 0.5)
+                    elif n_empty_tiles == 2:
+                        graph.add_edge((i,j), adj_bridge[1], 1)
+
         # Add virtual start and end nodes
         self.add_border_edges(graph, board, player)
+        self.add_border_bridges(graph, board, player)
 
         return graph
 
