@@ -154,7 +154,9 @@ class DijkstraCalculator:
                 opponent_player_cost = self.calculate_cost(action, opponent_player_graph)
                 opponent_player_actions[heavy_action] = opponent_player_cost
             except Exception as e:
-                print(f"No path found for action {action.data['position']}. Action skipped.", e)
+                print(f"No path found for action {action.data['position']}. Action skipped.", e)                
+                if heavy_action in current_player_actions:
+                    current_player_actions.pop(heavy_action)
 
         # choisir les {branching_factor} meilleurs
         return self.choose_best_actions(current_player_actions, opponent_player_actions, branching_factor, normalizing_function)
