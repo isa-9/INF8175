@@ -6,6 +6,7 @@ from seahorse.game.action import Action
 from player_hex import PlayerHex
 from board_hex import BoardHex
 from game_state_hex import GameStateHex
+from seahorse.game.light_action import LightAction
 
 
 @dataclass
@@ -155,8 +156,6 @@ class DijkstraCalculator:
                     graph.add_edge((i, dim - 2), "end", 1.5)
                 elif len(grid_data[i][-2]) > 1 and grid_data[i][-2][1] == 'B':
                     graph.add_edge((i, dim - 2), "end", 1.25)
-        
-
     def create_graph(self, player: PlayerHex) -> Graph:
         current_state = self._game_info.current_state
         graph = Graph(undirected=True)
@@ -207,7 +206,7 @@ class DijkstraCalculator:
         # on peut le laisser finalement, parce que de toute facon tlm a +1 et le cout est meme pas actually ce quon croit
         # -1 to not count the cost of the action itself twice
         return cost_to_start + cost_to_end - 1
-    
+
     def choose_best_actions(self, current_player_actions: dict, opponent_player_actions: dict, branching_factor: int, normalizing_function) -> list[Tuple[Action, int]]:
         final_actions = OrderedDict()
 
@@ -216,20 +215,20 @@ class DijkstraCalculator:
             sorted_current_actions = sorted(current_player_actions.items(), key=lambda item: item[1])
             current_actions = OrderedDict()
             rank = -1 # pour commencer le ranking à 0
-            last_score = None
-            for action, score in sorted_current_actions:
-                if score != last_score:
-                    last_score = score
+            last_cost = None
+            for action, cost in sorted_current_actions:
+                if cost != last_cost:
+                    last_cost = cost
                     rank += 1
                 current_actions[action] = rank
 
             sorted_opponent_actions = sorted(opponent_player_actions.items(), key=lambda item: item[1])
             opponent_actions = OrderedDict()
             rank = -1 # pour commencer le ranking à 0
-            last_score = None
-            for action, score in sorted_opponent_actions:
-                if score != last_score:
-                    last_score = score
+            last_cost = None
+            for action, cost in sorted_opponent_actions:
+                if cost != last_cost:
+                    last_cost = cost
                     rank += 1
                 opponent_actions[action] = rank
         else:
@@ -273,13 +272,15 @@ class DijkstraCalculator:
 
         for action in current_state.get_possible_light_actions():
             try:
-                current_player_score = self.calculate_cost(action, current_player_graph)
-                current_player_actions[action] = current_player_score
+                current_player_cost = self.calculate_cost(action, current_player_graph)
+                current_player_actions[action] = current_player_cost
 
-                opponent_player_score = self.calculate_cost(action, opponent_player_graph)
-                opponent_player_actions[action] = opponent_player_score
+                opponent_player_cost = self.calculate_cost(action, opponent_player_graph)
+                opponent_player_actions[action] = opponent_player_cost
             except Exception as e:
-                print(f"No path found for action {action.data['position']}. Action skipped.", e)
+                print(f"No path found for action {action.data['position']}. Action skipped.", e)                
+                if heavy_action in current_player_actions:
+                    current_player_actions.pop(heavy_action)
 
         # choisir les {branching_factor} meilleurs
         return self.choose_best_actions(current_player_actions, opponent_player_actions, branching_factor, normalizing_function)
