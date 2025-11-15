@@ -22,8 +22,7 @@ class DijkstraCalculator:
         neighbours = current_state.get_neighbours(*position)
         opponent_piece_type = 'B' if player.get_piece_type() == 'R' else 'R'
 
-        return [value for key,value in neighbours.items() if value[0] not in [opponent_piece_type, "OUTSIDE"]]# and key in ["bot_left", "bot_right", "right"]]
-
+        return [value for key,value in neighbours.items() if value[0] not in [opponent_piece_type, "OUTSIDE"] and key in ["bot_left", "bot_right", "right"]]
 
     def get_neigbour_bridges(self, i:int ,j: int):
         board = self._game_info.current_state.get_rep()
@@ -64,18 +63,19 @@ class DijkstraCalculator:
                 for t in required_tiles[key]
             )
         }
-
+        # FIXME enlever keys et mettre values()
         return [value for key,value in possible_bridges.items() if value[0] not in [opponent_piece_type, "OUTSIDE"]]
 
 
     def add_border_edges(self, graph: Graph, board: BoardHex, player: PlayerHex):
         current_state = self._game_info.current_state
         grid_data = board.get_grid()
+        dim = board.dimensions[0]
 
         # Note: player1 is red, player2 is blue
-        player1, player2 = current_state.players[0].id, current_state.players[1].id
+        player1, _ = current_state.players[0].id, current_state.players[1].id
         if player1 == player.get_id(): # Current player is red
-            for i in range(board.dimensions[0]):
+            for i in range(dim):
                 # si la case est libre ou de notre couleur, on ajoute une arête entre le noeud start et cette case
                 if grid_data[0][i] == " ":
                     graph.add_edge("start", (0, i), 1)
@@ -120,7 +120,7 @@ class DijkstraCalculator:
         dim = board.dimensions[0]
 
         # Note: player1 is red, player2 is blue
-        player1, player2 = current_state.players[0].id, current_state.players[1].id
+        player1, _ = current_state.players[0].id, current_state.players[1].id
         if player1 == player.get_id(): # Current player is red
             for i in range(dim):
                 # Check if both of the required tiles are empty
@@ -163,42 +163,40 @@ class DijkstraCalculator:
         board: BoardHex = current_state.get_rep()
         grid_data = board.get_grid()
 
-        # Create graph nodes and edges, faudrait que ce soit undirected graph
+        # Create graph nodes and edges
         for i in range(board.dimensions[0]):
             for j in range(board.dimensions[1]):
                 current_tile = grid_data[i][j]
-                if len(current_tile) > 1 and current_tile[1] != player.get_piece_type(): # if tile is occupied and the owner is the oponent
+                # if tile is occupied and the owner is the oponent, we skip it
+                if len(current_tile) > 1 and current_tile[1] != player.get_piece_type():
                     # print(current_state.next_player.get_piece_type())
                     # print(f"Current_tile occupied: ({i},{j})")
                     continue
 
+                # Add edges to adjacent tiles
                 for adj in self.get_adjacents((i,j), player):
                     cost = 0
                     if adj[0] == "EMPTY": # We have to put a piece in adj to connect
                         cost += 1
+                    # FIXME checker ce qui arrive si on enleve ca
                     if current_tile == " ": # We have to put a piece in current_tile to connect
                         cost += 1
                     graph.add_edge((i,j), adj[1], cost)
 
+                # FIXME regrouper les bridges et adjacents en un for?
                 for adj_bridge in self.get_adjacent_bridges((i,j), player):
-                    # A bridge guarantees us we'll be able to move by 2 positions with a cost of 1
-                    # Hence, we divided the cost by 2 
                     n_empty_tiles = 0
-                    if adj_bridge[0] == "EMPTY":# and current_tile != " ": # We have to put a piece in adj_bridge to connect
+                    if adj_bridge[0] == "EMPTY": # We have to put a piece in adj to connect
                         n_empty_tiles += 1
                     if current_tile == " ": # We have to put a piece in current_tile to connect
                         n_empty_tiles += 1
 
-                    if n_empty_tiles == 0:
-                        graph.add_edge((i,j), adj_bridge[1], 2.1)
-                    elif n_empty_tiles == 1:
-                        graph.add_edge((i,j), adj_bridge[1], 0.5)
-                    elif n_empty_tiles == 2:
-                        graph.add_edge((i,j), adj_bridge[1], 1)
+                    graph.add_edge((i,j), adj_bridge[1], n_empty_tiles)
 
         # Add virtual start and end nodes
+        # FIXME regrouper les border edges et les border bridges en un seul?
         self.add_border_edges(graph, board, player)
-        self.add_border_bridges(graph, board, player)
+        # self.add_border_bridges(graph, board, player)
 
         return graph
 
@@ -213,28 +211,32 @@ class DijkstraCalculator:
     def choose_best_actions(self, current_player_actions: dict, opponent_player_actions: dict, branching_factor: int, normalizing_function) -> list[Tuple[Action, int]]:
         final_actions = OrderedDict()
 
-        # trier les deux dictionnaires en fonction de leur cout et changer pour un ranking (0 pour le meilleur, n pour le pire)
-        sorted_current_actions = sorted(current_player_actions.items(), key=lambda item: item[1])
-        current_actions = OrderedDict()
-        rank = -1 # pour commencer le ranking à 0
-        last_score = None
-        for action, score in sorted_current_actions:
-            if score != last_score:
-                last_score = score
-                rank += 1
-            current_actions[action] = rank
+        if branching_factor > 1:
+            # trier les deux dictionnaires en fonction de leur cout et changer pour un ranking (0 pour le meilleur, n pour le pire)
+            sorted_current_actions = sorted(current_player_actions.items(), key=lambda item: item[1])
+            current_actions = OrderedDict()
+            rank = -1 # pour commencer le ranking à 0
+            last_score = None
+            for action, score in sorted_current_actions:
+                if score != last_score:
+                    last_score = score
+                    rank += 1
+                current_actions[action] = rank
 
-        sorted_opponent_actions = sorted(opponent_player_actions.items(), key=lambda item: item[1])
-        opponent_actions = OrderedDict()
-        rank = -1 # pour commencer le ranking à 0
-        last_score = None
-        for action, score in sorted_opponent_actions:
-            if score != last_score:
-                last_score = score
-                rank += 1
-            opponent_actions[action] = rank
+            sorted_opponent_actions = sorted(opponent_player_actions.items(), key=lambda item: item[1])
+            opponent_actions = OrderedDict()
+            rank = -1 # pour commencer le ranking à 0
+            last_score = None
+            for action, score in sorted_opponent_actions:
+                if score != last_score:
+                    last_score = score
+                    rank += 1
+                opponent_actions[action] = rank
+        else:
+            current_actions = current_player_actions
+            opponent_actions = opponent_player_actions
 
-        #  traverser les deux actions et cumuler leur ranking pour ensuite trouver les meilleures actions (ranking cumulé le plus bas)
+        #  traverser les deux actions et cumuler leur ranking/distance pour ensuite trouver les meilleures actions (ranking/distance cumulé le plus bas)
         for action in current_actions.keys():
             # normaliser le score final
             final_score = normalizing_function(current_actions[action] + opponent_actions[action])
@@ -243,7 +245,16 @@ class DijkstraCalculator:
         best_actions = []
         sorted_player_actions = sorted(final_actions.items(), key=lambda item: item[1], reverse=True)
         for i in range(min(branching_factor, len(sorted_player_actions))):
-            best_actions.append(sorted_player_actions[i])
+            heavy_action = (sorted_player_actions[i][0].get_heavy_action(self._game_info.current_state), sorted_player_actions[i][1])
+            best_actions.append(heavy_action)
+        
+        # FIXME enlever plus tard, pour test
+        # t_best_actions = []
+        # t_sorted_player_actions = sorted(final_actions.items(), key=lambda item: item[1], reverse=True)
+        # for i in range(min(branching_factor, len(t_sorted_player_actions))):
+        #     t_action = (t_sorted_player_actions[i][0].data['position'], t_sorted_player_actions[i][1])
+        #     t_best_actions.append(t_action)
+        # print(f"les {branching_factor} best actions: {t_best_actions}")
         
         return best_actions
 
@@ -262,13 +273,11 @@ class DijkstraCalculator:
 
         for action in current_state.get_possible_light_actions():
             try:
-                heavy_action = action.get_heavy_action(self._game_info.current_state)
-
                 current_player_score = self.calculate_cost(action, current_player_graph)
-                current_player_actions[heavy_action] = current_player_score
+                current_player_actions[action] = current_player_score
 
                 opponent_player_score = self.calculate_cost(action, opponent_player_graph)
-                opponent_player_actions[heavy_action] = opponent_player_score
+                opponent_player_actions[action] = opponent_player_score
             except Exception as e:
                 print(f"No path found for action {action.data['position']}. Action skipped.", e)
 
