@@ -130,7 +130,7 @@ class DijkstraCalculator:
                     if grid_data[1][i] == " ":
                         graph.add_edge("start", (1, i), 1.5)
                     elif len(grid_data[1][i]) > 1 and grid_data[1][i][1] == 'R':
-                        graph.add_edge("start", (1, i), 1.25)
+                        graph.add_edge("start", (1, i), 1)
                 
                 # Check if both of the required tiles are empty
                 is_bridge_possible = graph._data.get("end", {}).get((dim-1, i), None) == 1 and graph._data.get("end", {}).get((dim-1, i-1), None) == 1
@@ -138,7 +138,7 @@ class DijkstraCalculator:
                     if grid_data[-2][i] == " ":
                         graph.add_edge((dim - 2, i), "end", 1.5)
                     elif len(grid_data[-2][i]) > 1 and grid_data[-2][i][1] == 'R':
-                        graph.add_edge((dim - 2, i), "end", 1.25)
+                        graph.add_edge((dim - 2, i), "end", 1)
                     
         else: # Current player is blue
             for i in range(dim):
@@ -148,14 +148,17 @@ class DijkstraCalculator:
                     if grid_data[i][1] == " " :
                         graph.add_edge("start", (i,1), 1.5)
                     elif len(grid_data[i][1]) > 1 and grid_data[i][1][1] == 'B':
-                        graph.add_edge("start", (i,1), 1.25)
+                        graph.add_edge("start", (i,1), 1)
 
                 # Check if both of the required tiles are empty
                 is_bridge_possible = graph._data.get("end", {}).get((i, dim-1), None) == 1 and graph._data.get("end", {}).get((i-1, dim-1), None) == 1
-                if grid_data[i][-2] == " ":
-                    graph.add_edge((i, dim - 2), "end", 1.5)
-                elif len(grid_data[i][-2]) > 1 and grid_data[i][-2][1] == 'B':
-                    graph.add_edge((i, dim - 2), "end", 1.25)
+                if is_bridge_possible:
+                    if grid_data[i][-2] == " ":
+                        graph.add_edge((i, dim - 2), "end", 1.5)
+                    elif len(grid_data[i][-2]) > 1 and grid_data[i][-2][1] == 'B':
+                        graph.add_edge((i, dim - 2), "end", 1)
+
+
     def create_graph(self, player: PlayerHex) -> Graph:
         current_state = self._game_info.current_state
         graph = Graph(undirected=True)
@@ -195,7 +198,7 @@ class DijkstraCalculator:
         # Add virtual start and end nodes
         # FIXME regrouper les border edges et les border bridges en un seul?
         self.add_border_edges(graph, board, player)
-        # self.add_border_bridges(graph, board, player)
+        self.add_border_bridges(graph, board, player)
 
         return graph
 

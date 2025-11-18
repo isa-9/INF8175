@@ -127,8 +127,8 @@ class MyPlayer(PlayerHex):
             branching_factor = 5
 
         # mettre en commentaire quand va vouloir le tester
-        max_level = 1 # 3 if remaining_time > 200 else 2
-        branching_factor = 10
+        max_level = 3 if remaining_time > 400 else 1
+        branching_factor = 4 if remaining_time > 400 else 10
 
         return (max_level, branching_factor)
 
