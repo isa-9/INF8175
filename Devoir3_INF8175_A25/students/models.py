@@ -67,6 +67,22 @@ class RegressionModel(object):
     def __init__(self) -> None:
         # Initialize your model parameters here
         "*** TODO: COMPLETE HERE FOR QUESTION 2 ***"
+        self.dim_layers = 10
+        self.n_layers = 2
+        self.learning_rate = 0.5
+        self.batch_size = 10
+
+        self.use_square_loss = True
+
+        self.w : list[nn.Parameter] = []
+        self.b : list[nn.Parameter] = []
+        for i in range(self.n_layers):
+            old_dim = self.dim_layers if i > 0 else 1
+            cur_dim = self.dim_layers if i < self.n_layers - 1 else 1
+
+            self.w.append(nn.Parameter(old_dim, cur_dim))
+            self.b.append(nn.Parameter(1, cur_dim))
+
 
     def run(self, x: nn.Constant) -> nn.Node:
         """
@@ -79,6 +95,16 @@ class RegressionModel(object):
         """
         "*** TODO: COMPLETE HERE FOR QUESTION 2 ***"
 
+        tmp = nn.Linear(x, self.w[0])
+        z = nn.AddBias(tmp, self.b[0])
+
+        for i in range(1, self.n_layers):
+            last_a = nn.ReLU(z)
+            tmp = nn.Linear(last_a, self.w[i])
+            z = nn.AddBias(tmp, self.b[i])
+
+        return z
+
     def get_loss(self, x: nn.Constant, y: nn.Constant) -> nn.Node:
         """
         Computes the loss for a batch of examples.
@@ -90,12 +116,36 @@ class RegressionModel(object):
         Returns: a loss node
         """
         "*** TODO: COMPLETE HERE FOR QUESTION 2 ***"
+        y_predicted = self.run(x)
+        
+        if self.use_square_loss:
+            return nn.SquareLoss(y_predicted, y)
+        else:
+            return nn.SoftmaxLoss(y_predicted, y)
+        
 
     def train(self, dataset: RegressionDataset) -> None:
         """
         Trains the model.
         """
         "*** TODO: COMPLETE HERE FOR QUESTION 2 ***"
+        for x,y in dataset.iterate_forever(self.batch_size):
+            loss = self.get_loss(x,y)
+            if nn.as_scalar(loss) < 0.5:
+                break
+
+            
+            gradients = nn.gradients(loss, self.w + self.b)
+            gradients_w = gradients[:len(self.w)]
+            gradients_b = gradients[len(self.w):]
+            # gradients_b = nn.gradients(self.get_loss, self.b)
+
+            for i in range(len(self.w)):
+                self.w[i].update(gradients_w[i], self.learning_rate)
+
+            for i in range(len(self.b)):
+                self.b[i].update(gradients_b[i], self.learning_rate)
+
 
 
 class DigitClassificationModel(object):
