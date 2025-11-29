@@ -112,23 +112,9 @@ class MyPlayer(PlayerHex):
         Returns:
             tuple: A tuple containing max_level and branching_factor.
         """
-        max_level = 2
+
+        max_level = 3 if remaining_time > 400 and self.turn > 3 else 1
         branching_factor = 10
-
-        # FIXME mettre des vraies bornes
-        if self.turn <= 4:
-            # max_level = 2
-            branching_factor = 6
-        elif self.turn <= 10:
-            max_level = 2
-            branching_factor = 5
-        elif self.turn <= 30:
-            max_level = 3
-            branching_factor = 5
-
-        # mettre en commentaire quand va vouloir le tester
-        max_level = 3 if remaining_time > 400 else 1
-        branching_factor = 4 if remaining_time > 400 else 10
 
         return (max_level, branching_factor)
 
