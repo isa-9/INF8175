@@ -52,14 +52,13 @@ class MyPlayer(PlayerHex):
         self.turn = 0
 
     def minimax_strategy(self, currentState: GameState, max_level: int, branching_factor: int) -> Action:
-        heuristic = 1
         dijkstra_calc = DijkstraCalculator()
-        def max_value(state: GameState, current_level: int):
+
+        def max_value(state: GameState, current_level: int, alpha, beta):
             if state.is_done():
                 return state.get_player_score(state.get_next_player()) - state.get_player_score(state.compute_next_player()), None
             
             if current_level >= max_level:
-                # checker si possible_actions est pas vide avant de faire le choix, sinon ca chie
                 best_action = dijkstra_calc.dijkstra(state, 1, inverse_normalize)[0]
                 return (best_action[1], best_action[0])
 
@@ -68,20 +67,20 @@ class MyPlayer(PlayerHex):
 
             best_branches = dijkstra_calc.dijkstra(state, branching_factor, inverse_normalize)
             for a in best_branches:
-                # if current_level == 0 and a[1] == inverse_normalize(1):
-                #     # Only one tile left to win
-                #     print(f"One tile left!!")
-                #     return a[1], a[0]
                 next_state = a[0].get_next_game_state()
-                score, _ = min_value(next_state, current_level + 1)
+                score, _ = min_value(next_state, current_level + 1, alpha, beta)
+
                 if score > score_star:
                     score_star = score
                     action_star = a[0]
-            # if current_level == 0:
-            #     print(f"Score chosen: {score_star}")
+
+                alpha = max(alpha, score_star)
+                if alpha >= beta:
+                    break  # prune
+
             return (score_star, action_star)
 
-        def min_value(state: GameState, current_level: int):
+        def min_value(state: GameState, current_level: int, alpha, beta):
             if state.is_done():
                 return state.get_player_score(state.compute_next_player()) - state.get_player_score(state.get_next_player()), None
             
@@ -95,13 +94,19 @@ class MyPlayer(PlayerHex):
             best_branches = dijkstra_calc.dijkstra(state, branching_factor, opp_inverse_normalize)
             for a in best_branches:
                 next_state = a[0].get_next_game_state()
-                score, _ = max_value(next_state, current_level + 1)
+                score, _ = max_value(next_state, current_level + 1, alpha, beta)
+
                 if score < score_star:
                     score_star = score
                     action_star = a[0]
+
+                beta = min(beta, score_star)
+                if beta <= alpha:
+                    break  # prune
+
             return (score_star, action_star)
         
-        return max_value(currentState, 0)[1]
+        return max_value(currentState, 0, -math.inf, math.inf)[1]
 
     def choose_parameters(self, remaining_time: int = 1e9):
         """

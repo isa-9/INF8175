@@ -180,7 +180,6 @@ class DijkstraCalculator:
                     cost = 0
                     if adj[0] == "EMPTY": # We have to put a piece in adj to connect
                         cost += 1
-                    # FIXME checker ce qui arrive si on enleve ca
                     if current_tile == " ": # We have to put a piece in current_tile to connect
                         cost += 1
                     graph.add_edge((i,j), adj[1], cost)
@@ -249,14 +248,6 @@ class DijkstraCalculator:
         for i in range(min(branching_factor, len(sorted_player_actions))):
             heavy_action = (sorted_player_actions[i][0].get_heavy_action(self._game_info.current_state), sorted_player_actions[i][1])
             best_actions.append(heavy_action)
-        
-        # FIXME enlever plus tard, pour test
-        # t_best_actions = []
-        # t_sorted_player_actions = sorted(final_actions.items(), key=lambda item: item[1], reverse=True)
-        # for i in range(min(branching_factor, len(t_sorted_player_actions))):
-        #     t_action = (t_sorted_player_actions[i][0].data['position'], t_sorted_player_actions[i][1])
-        #     t_best_actions.append(t_action)
-        # print(f"les {branching_factor} best actions: {t_best_actions}")
         
         return best_actions
 
