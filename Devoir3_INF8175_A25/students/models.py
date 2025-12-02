@@ -28,7 +28,6 @@ class PerceptronModel(object):
             x: a node with shape (1 x dimensions)
         Returns: a node containing a single number (the score)
         """
-        "*** TODO: COMPLETE HERE FOR QUESTION 1 ***"
         return nn.DotProduct(x, self.w)
 
     def get_prediction(self, x: nn.Constant) -> int:
@@ -37,7 +36,6 @@ class PerceptronModel(object):
 
         Returns: 1 or -1
         """
-        "*** TODO: COMPLETE HERE FOR QUESTION 1 ***"
         scalar = nn.as_scalar(self.run(x))
         return 1 if scalar >= 0 else -1
 
@@ -45,12 +43,10 @@ class PerceptronModel(object):
         """
         Train the perceptron until convergence.
         """
-        "*** TODO: COMPLETE HERE FOR QUESTION 1 ***"
-
         modified = True
         while modified:
             modified = False
-            for x,y in dataset.iterate_once(1):
+            for x, y in dataset.iterate_once(1):
                 y_predict = self.get_prediction(x)
                 if y_predict != nn.as_scalar(y):
                     self.w.update(x, nn.as_scalar(y))
@@ -66,11 +62,11 @@ class RegressionModel(object):
 
     def __init__(self) -> None:
         # Initialize your model parameters here
-        "*** TODO: COMPLETE HERE FOR QUESTION 2 ***"
         self.dim_layers = 30
         self.n_layers = 3
         self.learning_rate = 0.1
         self.batch_size = 100
+        self.min_loss = 0.015
 
         self.w : list[nn.Parameter] = []
         self.b : list[nn.Parameter] = []
@@ -84,7 +80,6 @@ class RegressionModel(object):
         self.w.append(nn.Parameter(cur_dim, 1))
         self.b.append(nn.Parameter(1, 1))
 
-
     def run(self, x: nn.Constant) -> nn.Node:
         """
         Runs the model for a batch of examples.
@@ -94,13 +89,11 @@ class RegressionModel(object):
         Returns:
             A node with shape (batch_size x 1) containing predicted y-values
         """
-        "*** TODO: COMPLETE HERE FOR QUESTION 2 ***"
-
         tmp = nn.Linear(x, self.w[0])
         z = nn.AddBias(tmp, self.b[0])
 
         for i in range(1, self.n_layers + 1):
-            last_a = nn.ReLU(z) if i < self.n_layers else z # Fonction identité pour dernière couche
+            last_a = nn.ReLU(z) if i < self.n_layers else z
             tmp = nn.Linear(last_a, self.w[i])
             z = nn.AddBias(tmp, self.b[i])
 
@@ -116,22 +109,19 @@ class RegressionModel(object):
                 to be used for training
         Returns: a loss node
         """
-        "*** TODO: COMPLETE HERE FOR QUESTION 2 ***"
         y_predicted = self.run(x)
         
         return nn.SquareLoss(y_predicted, y)
-        
 
     def train(self, dataset: RegressionDataset) -> None:
         """
         Trains the model.
         """
-        "*** TODO: COMPLETE HERE FOR QUESTION 2 ***"
-        for x,y in dataset.iterate_forever(self.batch_size):
-            loss = self.get_loss(x,y)
-            if nn.as_scalar(loss) < 0.015:
+        for x, y in dataset.iterate_forever(self.batch_size):
+            loss = self.get_loss(x, y)
+            if nn.as_scalar(loss) < self.min_loss:
                 break
-            
+
             gradients = nn.gradients(loss, self.w + self.b)
             gradients_w = gradients[:len(self.w)]
             gradients_b = gradients[len(self.w):]
@@ -141,7 +131,6 @@ class RegressionModel(object):
 
             for i in range(len(self.b)):
                 self.b[i].update(gradients_b[i], -self.learning_rate)
-
 
 
 class DigitClassificationModel(object):
@@ -161,11 +150,11 @@ class DigitClassificationModel(object):
 
     def __init__(self) -> None:
         # Initialize your model parameters here
-        "*** TODO: COMPLETE HERE FOR QUESTION 3 ***"
-        self.dim_layers = 200
+        self.dim_layers = 100
         self.n_layers = 3
-        self.learning_rate = 0.1
-        self.batch_size = 150
+        self.learning_rate = 0.12
+        self.batch_size = 200
+        self.required_accuracy = 0.975
 
         self.w : list[nn.Parameter] = []
         self.b : list[nn.Parameter] = []
@@ -193,12 +182,11 @@ class DigitClassificationModel(object):
             A node with shape (batch_size x 10) containing predicted scores
                 (also called logits)
         """
-        "*** TODO: COMPLETE HERE FOR QUESTION 3 ***"
         tmp = nn.Linear(x, self.w[0])
         z = nn.AddBias(tmp, self.b[0])
 
         for i in range(1, self.n_layers + 1):
-            last_a = nn.ReLU(z) if i < self.n_layers else z # Fonction identité pour dernière couche
+            last_a = nn.ReLU(z) if i < self.n_layers else z
             tmp = nn.Linear(last_a, self.w[i])
             z = nn.AddBias(tmp, self.b[i])
 
@@ -217,7 +205,6 @@ class DigitClassificationModel(object):
             y: a node with shape (batch_size x 10)
         Returns: a loss node
         """
-        "*** TODO: COMPLETE HERE FOR QUESTION 3 ***"
         y_predicted = self.run(x)
         
         return nn.SoftmaxLoss(y_predicted, y)
@@ -226,10 +213,9 @@ class DigitClassificationModel(object):
         """
         Trains the model.
         """
-        "*** TODO: COMPLETE HERE FOR QUESTION 3 ***"
-        for x,y in dataset.iterate_forever(self.batch_size):
-            loss = self.get_loss(x,y)
-            if dataset.get_validation_accuracy() >= 0.972:
+        for x, y in dataset.iterate_forever(self.batch_size):
+            loss = self.get_loss(x, y)
+            if dataset.get_validation_accuracy() >= self.required_accuracy:
                 break
             
             gradients = nn.gradients(loss, self.w + self.b)
