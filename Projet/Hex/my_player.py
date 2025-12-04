@@ -1,3 +1,7 @@
+# Soumis par
+# Jeanne   Provost   (2208532)
+# Isabella Santacruz (2204379)
+
 import random
 from player_hex import PlayerHex
 from seahorse.game.action import Action
@@ -10,11 +14,11 @@ from src_2204379_2208532.dijkstra import DijkstraCalculator
 import math
 
 def inverse_normalize(cost: int | float) -> float:
-    """Normalize by using the inverse. Prioritizes the little distances
+    """
+    Normalize by using the inverse. Prioritizes the little distances.
 
     Args:
         cost (int | float): initial cost (0 at best)
-
     Returns:
         float: normalized score (1 at best)
     """
@@ -22,11 +26,11 @@ def inverse_normalize(cost: int | float) -> float:
 
 
 def opp_inverse_normalize(cost: int | float) -> float:
-    """Normalize by using the inverse. Prioritizes the little distances
+    """
+    Normalize by using the inverse. Prioritizes the little distances.
 
     Args:
         cost (int | float): initial cost (0 at best)
-
     Returns:
         float: normalized score (1 at best)
     """
@@ -52,14 +56,23 @@ class MyPlayer(PlayerHex):
         self.turn = 0
 
     def minimax_strategy(self, currentState: GameState, max_level: int, branching_factor: int) -> Action:
-        heuristic = 1
+        """
+        Minimax strategy with alpha-beta pruning to choose the best action.
+
+        Args:
+            currentState (GameState): The current game state
+            max_level (int): Maximum depth of the minimax tree
+            branching_factor (int): Number of best actions to consider at each level
+        Returns:
+            Action: The best action as determined by minimax
+        """
         dijkstra_calc = DijkstraCalculator()
-        def max_value(state: GameState, current_level: int):
+
+        def max_value(state: GameState, current_level: int, alpha, beta):
             if state.is_done():
                 return state.get_player_score(state.get_next_player()) - state.get_player_score(state.compute_next_player()), None
             
             if current_level >= max_level:
-                # checker si possible_actions est pas vide avant de faire le choix, sinon ca chie
                 best_action = dijkstra_calc.dijkstra(state, 1, inverse_normalize)[0]
                 return (best_action[1], best_action[0])
 
@@ -68,20 +81,20 @@ class MyPlayer(PlayerHex):
 
             best_branches = dijkstra_calc.dijkstra(state, branching_factor, inverse_normalize)
             for a in best_branches:
-                # if current_level == 0 and a[1] == inverse_normalize(1):
-                #     # Only one tile left to win
-                #     print(f"One tile left!!")
-                #     return a[1], a[0]
                 next_state = a[0].get_next_game_state()
-                score, _ = min_value(next_state, current_level + 1)
+                score, _ = min_value(next_state, current_level + 1, alpha, beta)
+
                 if score > score_star:
                     score_star = score
                     action_star = a[0]
-            # if current_level == 0:
-            #     print(f"Score chosen: {score_star}")
+
+                alpha = max(alpha, score_star)
+                if alpha >= beta:
+                    break  # prune
+
             return (score_star, action_star)
 
-        def min_value(state: GameState, current_level: int):
+        def min_value(state: GameState, current_level: int, alpha, beta):
             if state.is_done():
                 return state.get_player_score(state.compute_next_player()) - state.get_player_score(state.get_next_player()), None
             
@@ -95,40 +108,32 @@ class MyPlayer(PlayerHex):
             best_branches = dijkstra_calc.dijkstra(state, branching_factor, opp_inverse_normalize)
             for a in best_branches:
                 next_state = a[0].get_next_game_state()
-                score, _ = max_value(next_state, current_level + 1)
+                score, _ = max_value(next_state, current_level + 1, alpha, beta)
+
                 if score < score_star:
                     score_star = score
                     action_star = a[0]
+
+                beta = min(beta, score_star)
+                if beta <= alpha:
+                    break  # prune
+
             return (score_star, action_star)
         
-        return max_value(currentState, 0)[1]
+        return max_value(currentState, 0, -math.inf, math.inf)[1]
 
-    def choose_parameters(self, remaining_time: int = 1e9):
+    def choose_hyperparameters(self, remaining_time: int = 1e9):
         """
         Choose parameters for the minimax algorithm based on the turn and remaining time.
 
         Args:
-            remaining_time (int, optional): Remaining time for the player.
+            remaining_time (int, optional): Remaining time for the player
         Returns:
-            tuple: A tuple containing max_level and branching_factor.
+            tuple: A tuple containing max_level and branching_factor
         """
-        max_level = 2
-        branching_factor = 10
 
-        # FIXME mettre des vraies bornes
-        if self.turn <= 4:
-            max_level = 2
-            branching_factor = 6
-        elif self.turn <= 10:
-            max_level = 2
-            branching_factor = 5
-        elif self.turn <= 30:
-            max_level = 3
-            branching_factor = 5
-
-        # mettre en commentaire quand va vouloir le tester
-        max_level = 2
-        branching_factor = 10
+        max_level = 3 if remaining_time > 400 and self.turn > 3 else 1
+        branching_factor = 7
 
         return (max_level, branching_factor)
 
@@ -138,14 +143,12 @@ class MyPlayer(PlayerHex):
         Use the minimax algorithm to choose the best action based on the heuristic evaluation of game states.
 
         Args:
-            current_state (GameState): The current game state.
-
+            current_state (GameState): The current game state
         Returns:
-            Action: The best action as determined by minimax.
+            Action: The best action as determined by minimax
         """
-        self.turn += 1
+        self.turn += 1 # TODO enlever si pas utilisé
 
-        #TODO: Set max_level selon remaining_time and/or current_state
-        max_level, branching_factor = self.choose_parameters(remaining_time)
+        max_level, branching_factor = self.choose_hyperparameters(remaining_time)
 
         return self.minimax_strategy(current_state, max_level, branching_factor)
