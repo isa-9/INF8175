@@ -10,11 +10,11 @@ from src_2204379_2208532.dijkstra import DijkstraCalculator
 import math
 
 def inverse_normalize(cost: int | float) -> float:
-    """Normalize by using the inverse. Prioritizes the little distances
+    """
+    Normalize by using the inverse. Prioritizes the little distances.
 
     Args:
         cost (int | float): initial cost (0 at best)
-
     Returns:
         float: normalized score (1 at best)
     """
@@ -22,11 +22,11 @@ def inverse_normalize(cost: int | float) -> float:
 
 
 def opp_inverse_normalize(cost: int | float) -> float:
-    """Normalize by using the inverse. Prioritizes the little distances
+    """
+    Normalize by using the inverse. Prioritizes the little distances.
 
     Args:
         cost (int | float): initial cost (0 at best)
-
     Returns:
         float: normalized score (1 at best)
     """
@@ -52,6 +52,16 @@ class MyPlayer(PlayerHex):
         self.turn = 0
 
     def minimax_strategy(self, currentState: GameState, max_level: int, branching_factor: int) -> Action:
+        """
+        Minimax strategy with alpha-beta pruning to choose the best action.
+
+        Args:
+            currentState (GameState): The current game state
+            max_level (int): Maximum depth of the minimax tree
+            branching_factor (int): Number of best actions to consider at each level
+        Returns:
+            Action: The best action as determined by minimax
+        """
         dijkstra_calc = DijkstraCalculator()
 
         def max_value(state: GameState, current_level: int, alpha, beta):
@@ -108,14 +118,14 @@ class MyPlayer(PlayerHex):
         
         return max_value(currentState, 0, -math.inf, math.inf)[1]
 
-    def choose_parameters(self, remaining_time: int = 1e9):
+    def choose_hyperparameters(self, remaining_time: int = 1e9):
         """
         Choose parameters for the minimax algorithm based on the turn and remaining time.
 
         Args:
-            remaining_time (int, optional): Remaining time for the player.
+            remaining_time (int, optional): Remaining time for the player
         Returns:
-            tuple: A tuple containing max_level and branching_factor.
+            tuple: A tuple containing max_level and branching_factor
         """
 
         max_level = 3 if remaining_time > 400 and self.turn > 3 else 1
@@ -129,14 +139,12 @@ class MyPlayer(PlayerHex):
         Use the minimax algorithm to choose the best action based on the heuristic evaluation of game states.
 
         Args:
-            current_state (GameState): The current game state.
-
+            current_state (GameState): The current game state
         Returns:
-            Action: The best action as determined by minimax.
+            Action: The best action as determined by minimax
         """
-        self.turn += 1
+        self.turn += 1 # TODO enlever si pas utilisé
 
-        #TODO: Set max_level selon remaining_time and/or current_state
-        max_level, branching_factor = self.choose_parameters(remaining_time)
+        max_level, branching_factor = self.choose_hyperparameters(remaining_time)
 
         return self.minimax_strategy(current_state, max_level, branching_factor)
