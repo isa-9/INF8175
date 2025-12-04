@@ -1,3 +1,7 @@
+# Soumis par
+# Jeanne   Provost   (2208532)
+# Isabella Santacruz (2204379)
+
 from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Callable, List, Tuple

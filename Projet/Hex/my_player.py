@@ -1,3 +1,7 @@
+# Soumis par
+# Jeanne   Provost   (2208532)
+# Isabella Santacruz (2204379)
+
 import random
 from player_hex import PlayerHex
 from seahorse.game.action import Action
@@ -129,7 +133,7 @@ class MyPlayer(PlayerHex):
         """
 
         max_level = 3 if remaining_time > 400 and self.turn > 3 else 1
-        branching_factor = 10
+        branching_factor = 7
 
         return (max_level, branching_factor)
 

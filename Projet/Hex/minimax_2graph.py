@@ -5,7 +5,7 @@ from seahorse.game.game_state import GameState
 from game_state_hex import GameStateHex
 from seahorse.utils.custom_exceptions import MethodNotImplementedError
 
-from src_2204379_2208532.dijkstra import DijkstraCalculator
+from src_minimax_2graph.dijkstra import DijkstraCalculator
 
 import math
 

@@ -327,8 +327,9 @@ $(document).ready(function() {
         reader.onload = function(e) {
             const json = JSON.parse(e.target.result);
             let gameData = [];
+            console.log(json)
 
-            for (const step of json) {
+            for (const step of json.steps) {
                 const players_info = convertToPlayerInfo(step.players, step.scores);
                 gameData.push({"env": step.rep.env, "players":players_info, "next_player": step.next_player.name});
             }
